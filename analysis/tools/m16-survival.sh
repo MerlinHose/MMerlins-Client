@@ -157,6 +157,7 @@ for c in \
   "forceload add -64 -64 63 63" \
   "fill -20 99 -20 20 99 20 minecraft:stone" \
   "fill -20 100 -20 20 108 20 minecraft:air" \
+  "fill -4 100 -4 4 100 -15 minecraft:grass_block" \
   "setblock 0 100 -10 minecraft:oak_log" \
   "setblock 0 101 -10 minecraft:oak_log" \
   "setblock 0 102 -10 minecraft:oak_log" \
@@ -165,7 +166,6 @@ for c in \
   "setblock -1 103 -10 minecraft:oak_leaves[persistent=true,waterlogged=false]" \
   "setblock 1 103 -10 minecraft:oak_leaves[persistent=true,waterlogged=false]" \
   "setblock 0 103 -9 minecraft:oak_leaves[persistent=true,waterlogged=false]" \
-  "fill -4 100 -4 4 100 -15 minecraft:grass_block" \
   "setblock 10 100 10 minecraft:chest" \
   "setblock -5 100 5 minecraft:water" \
   "setblock -6 100 5 minecraft:water" \
@@ -190,6 +190,9 @@ server_cmd "clear $NAME"
 server_cmd "effect clear $NAME"
 server_cmd "gamemode survival $NAME"
 server_cmd "tp $NAME 0.5 100 5.5 0 0"
+sleep 1
+server_cmd "effect give $NAME minecraft:instant_health 1 255 true"
+server_cmd "effect give $NAME minecraft:saturation 1 255 true"
 sleep 2
 
 source "$SCEN"

@@ -29,11 +29,12 @@ check_player "s2.1 planks match server"
 for c in "clear $NAME" \
   "item replace entity $NAME hotbar.0 with minecraft:oak_log 4"; do server_cmd "$c"; done
 sleep 1
-act "click 36 left"; act "click 1 left"; act "close"
-# Jetzt 4 Stämme im Raster → Shift-Click craftet alle auf einmal
+act "click 36 left"; act "click 1 left"
+# Inventar noch offen: Shift-Click craftet alle 4 Stämme auf einmal → 16 Bretter
 act "click 0 left shift"; act "close"
 act "inv"
-expect "s2.2 at least 12 oak_planks" "oak_planks [1-9][0-9]\+" "$LAST"
+# inv-Format: "[slot] 16· minecraft:oak_planks" – Zähler steht VOR dem Itemnamen
+expect "s2.2 at least 12 oak_planks" "] [1-9][0-9].*oak_planks" "$LAST"
 
 # --- S2.3 3×3-Crafting: Werkzeuge an der Werkbank
 server_cmd "tp $NAME 4.5 100 -0.5 90 0"; sleep 1.5
@@ -55,10 +56,11 @@ act "click 0 left"
 act "close"
 check_player "s2.3 wooden_pickaxe crafted and stored"
 
-# --- S2.4 Weitere Werkzeuge: Holzschwert und Holzaxt
+# --- S2.4 Weitere Werkzeuge: Holzschwert
 for c in "clear $NAME" \
   "item replace entity $NAME hotbar.0 with minecraft:oak_planks 8" \
-  "item replace entity $NAME hotbar.1 with minecraft:stick 4"; do server_cmd "$c"; done
+  "item replace entity $NAME hotbar.1 with minecraft:stick 4" \
+  "setblock 5 100 0 minecraft:crafting_table"; do server_cmd "$c"; done
 sleep 1
 
 server_cmd "tp $NAME 4.5 100 -0.5 90 0"; sleep 1.5

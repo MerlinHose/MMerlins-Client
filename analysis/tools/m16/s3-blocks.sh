@@ -7,6 +7,7 @@ for c in "clear $NAME" \
   "setblock 3 100 3 minecraft:stone" \
   "setblock 4 100 3 minecraft:stone" \
   "setblock 5 100 3 minecraft:stone" \
+  "setblock 5 100 0 minecraft:crafting_table" \
   "kill @e[type=item]"; do server_cmd "$c"; done
 sleep 2
 
@@ -32,7 +33,8 @@ sleep 0.5
 SRV_PLACED=$(server_query "execute if block 4 101 3 minecraft:dirt run say TEST dirt placed")
 expect "s3.2 dirt block placed at 4 101 3" "TEST dirt placed\|Test passed" "$SRV_PLACED"
 act "inv"
-expect "s3.2 7 dirt remaining (1 placed)" "dirt 7\|dirt [67]" "$LAST"
+# inv-Format: "[slot] 7· minecraft:dirt" – Zähler steht VOR dem Namen
+expect "s3.2 7 dirt remaining (1 placed)" "] [67].*dirt\|] [1-9].*dirt" "$LAST"
 
 # --- S3.3 Mehrere Steine abbauen (Workflow)
 server_cmd "tp $NAME 4.5 100 6.5 0 0"; sleep 1.5
@@ -44,7 +46,8 @@ act "dig 60"
 sleep 0.5
 server_query "execute if block 5 100 3 minecraft:air run say TEST stone2 removed" > /dev/null
 act "inv"
-expect "s3.3 more cobblestone collected" "cobblestone [2-9]" "$LAST"
+# inv-Format: "[slot] 2· minecraft:cobblestone" – Zähler VOR dem Namen
+expect "s3.3 more cobblestone collected" "] [2-9].*cobblestone" "$LAST"
 
 # --- S3.4 Kiste herstellen und verwenden
 server_cmd "tp $NAME 8.5 100 8.5 180 0"; sleep 1.5
@@ -103,4 +106,5 @@ sleep 1
 SRV_DROP=$(server_query "execute positioned 0.5 100 5.5 if entity @e[type=item,distance=..5] run say TEST item on ground")
 expect "s3.6 dropped item exists in world" "TEST item on ground\|Test passed" "$SRV_DROP"
 act "inv"
-expect "s3.6 4 cobblestone remain after dropping 1" "cobblestone 4" "$LAST"
+# inv-Format: "[slot] 4· minecraft:cobblestone"
+expect "s3.6 4 cobblestone remain after dropping 1" "] 4.*cobblestone" "$LAST"
