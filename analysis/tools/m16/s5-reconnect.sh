@@ -33,14 +33,14 @@ INV_AFTER="$LAST"
 # Prüfen: Iron Sword in hotbar.0 noch vorhanden
 expect "s5.3 iron_sword still in inventory" "iron_sword" "$INV_AFTER"
 # Bread in hotbar.1
-expect "s5.3 bread still in inventory" "bread 5" "$INV_AFTER"
+expect "s5.3 bread still in inventory" "] 5.*bread" "$INV_AFTER"
 # Cobblestone im Inventar
-expect "s5.3 cobblestone still in inventory" "cobblestone 12" "$INV_AFTER"
+expect "s5.3 cobblestone still in inventory" "] 12.*cobblestone" "$INV_AFTER"
 
 # --- S5.4 Weltänderungen bleiben erhalten
 # Kiste aus s3 bei 10 100 10 noch vorhanden
-SRV_CHEST=$(server_query "execute if block 10 100 10 minecraft:chest run say TEST chest persisted")
-expect "s5.4 chest at 10 100 10 persisted across reconnect" "TEST chest persisted\|Test passed" "$SRV_CHEST"
+SRV_CHEST=$(server_query "execute if block 10 100 10 minecraft:chest run say Test passed")
+expect "s5.4 chest at 10 100 10 persisted across reconnect" "Test passed" "$SRV_CHEST"
 
 # --- S5.5 Serverposition stimmt mit Clientposition überein
 SRV_POS=$(server_query "data get entity $NAME Pos" | sed -n 's/.*data: \[\(.*\)\]/\1/p' | tr -d 'd' | tr ',' ' ')
