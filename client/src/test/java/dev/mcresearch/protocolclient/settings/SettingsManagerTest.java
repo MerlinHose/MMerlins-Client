@@ -92,7 +92,7 @@ class SettingsManagerTest {
 		assertEquals(GameAction.SNEAK.defaultCode, m.bindings().get(GameAction.SNEAK));
 		assertEquals(GameAction.MOVE_FORWARD.defaultCode, m.bindings().get(GameAction.MOVE_FORWARD), "Esc is reserved");
 		assertEquals(60, m.get(Settings.MAX_FPS), "valid values survive");
-		assertEquals(9, m.notes().size(), m.notes().toString());
+		assertEquals(10, m.notes().size(), m.notes().toString());
 		assertTrue(m.dirty(), "corrected file is rewritten on next save");
 	}
 

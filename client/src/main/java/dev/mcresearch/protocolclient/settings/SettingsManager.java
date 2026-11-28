@@ -1,5 +1,6 @@
 package dev.mcresearch.protocolclient.settings;
 
+import dev.mcresearch.protocolclient.input.ControllerBindings;
 import dev.mcresearch.protocolclient.input.GameAction;
 import dev.mcresearch.protocolclient.input.InputCode;
 import dev.mcresearch.protocolclient.input.KeyBindings;
@@ -52,6 +53,7 @@ public final class SettingsManager {
 	private final Path file;
 	private final Map<Setting<?>, Object> values = new HashMap<>();
 	private final KeyBindings bindings = new KeyBindings();
+	private final ControllerBindings controllerBindings = new ControllerBindings();
 	/** Unbekannte Schlüssel (neuere Version, Erweiterungen) bleiben beim Speichern erhalten. */
 	private final Map<String, String> unknown = new TreeMap<>();
 	private final List<String> notes = new ArrayList<>();
@@ -109,6 +111,10 @@ public final class SettingsManager {
 		return this.bindings;
 	}
 
+	public ControllerBindings controllerBindings() {
+		return this.controllerBindings;
+	}
+
 	public void addListener(final Consumer<String> l) {
 		this.listeners.add(l);
 	}
@@ -159,6 +165,10 @@ public final class SettingsManager {
 		if (only == null || only == Setting.Category.CONTROLS) {
 			this.bindings.resetAll();
 			fire("controls.key.*");
+		}
+		if (only == null || only == Setting.Category.CONTROLLER) {
+			this.controllerBindings.resetAll();
+			fire("controller.key.*");
 		}
 		this.dirty = true;
 	}
@@ -253,6 +263,10 @@ public final class SettingsManager {
 				applyBinding(k.substring("controls.key.".length()), e.getValue());
 				continue;
 			}
+			if (k.startsWith("controller.key.")) {
+				applyControllerBinding(k.substring("controller.key.".length()), e.getValue());
+				continue;
+			}
 			Setting<?> s = Settings.byKey(k);
 			if (s == null) {
 				this.unknown.put(k, e.getValue());
@@ -265,6 +279,26 @@ public final class SettingsManager {
 				this.notes.add(s.label() + ": ungültiger Wert „" + e.getValue() + "“ – Standard " + s.formatObject(s.defaultValue()) + " verwendet.");
 				this.dirty = true;
 			}
+		}
+	}
+
+	private void applyControllerBinding(final String id, final String value) {
+		GameAction action = null;
+		for (GameAction a : GameAction.values()) {
+			if (a.id().equals(id)) {
+				action = a;
+			}
+		}
+		if (action == null) {
+			this.unknown.put("controller.key." + id, value);
+			return;
+		}
+		try {
+			this.controllerBindings.set(action, InputCode.parse(value));
+		} catch (RuntimeException ex) {
+			this.controllerBindings.reset(action);
+			this.notes.add("Controller-Taste \"" + action.label + "\": ungültiger Wert \"" + value + "\" - Standard verwendet.");
+			this.dirty = true;
 		}
 	}
 
@@ -316,6 +350,7 @@ public final class SettingsManager {
 			all.put(s.key(), s.formatObject(this.values.get(s)));
 		}
 		all.putAll(this.bindings.toProperties());
+		all.putAll(this.controllerBindings.toProperties());
 		for (Map.Entry<String, String> e : all.entrySet()) {
 			sb.append(escape(e.getKey(), true)).append('=').append(escape(e.getValue(), false)).append('\n');
 		}

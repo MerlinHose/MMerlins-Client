@@ -49,6 +49,9 @@ dependencies {
 	"renderRuntimeOnly"("org.lwjgl:lwjgl::$lwjglNatives")
 	"renderRuntimeOnly"("org.lwjgl:lwjgl-glfw::$lwjglNatives")
 	"renderRuntimeOnly"("org.lwjgl:lwjgl-opengl::$lwjglNatives")
+	// M17: Native Controller-Unterstützung via FFM (kein JNI, kein natives Artefakt erforderlich).
+	// 1.4.0: aktuelle stabile Version (Maven Central, 2026-10). Benötigt --enable-native-access=ALL-UNNAMED (bereits gesetzt).
+	"renderImplementation"("de.gurkenlabs:input4j:1.4.0")
 }
 
 /** Lokale Minecraft-26.3-Ressourcen (nur lesend, nur für den persönlichen Test; werden nicht in Artefakte kopiert). */

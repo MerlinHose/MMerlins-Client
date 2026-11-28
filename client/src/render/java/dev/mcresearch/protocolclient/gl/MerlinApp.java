@@ -50,6 +50,12 @@ final class MerlinApp implements AppServices {
 	private final ScreenManager ui = new ScreenManager();
 	private final InputManager input = new InputManager();
 	private final GameView.FrameStats fps = new GameView.FrameStats();
+	private ControllerManager controllers;
+	private Input4jInputSource controllerSource;
+	/** Navigations-Auto-Repeat: Zeitstempel des nächsten erlaubten Navigationsschritts. */
+	private long nextNavNanos;
+	private static final long NAV_INITIAL_DELAY_NS = 400_000_000L;
+	private static final long NAV_REPEAT_DELAY_NS = 150_000_000L;
 	private ConnectionManager connections;
 	private Window window;
 	private ClientResources res;
@@ -167,6 +173,17 @@ final class MerlinApp implements AppServices {
 		});
 		this.input.register(new GlfwInputSource(this.window));
 		this.input.setBindings(this.settings.bindings());
+		this.input.setControllerBindings(this.settings.controllerBindings());
+		if (this.settings.get(Settings.CONTROLLER_ENABLED)) {
+			ControllerManager cm = ControllerManager.create();
+			if (cm != null) {
+				this.controllers = cm;
+				this.controllerSource = new Input4jInputSource(cm);
+				applyControllerConfig();
+				this.input.register(this.controllerSource);
+				System.out.println("[Controller] " + cm.statusLine());
+			}
+		}
 		this.videoModes = this.window.videoModes();
 		this.ui.resize(this.window.width(), this.window.height(), this.settings.get(Settings.GUI_SCALE));
 		this.settings.addListener(this::apply);
@@ -245,6 +262,8 @@ final class MerlinApp implements AppServices {
 			}
 			case "controls.sensitivity", "controls.invertY", "controls.toggleSprint", "controls.toggleSneak" -> this.input.configure(
 				s.get(Settings.SENSITIVITY), s.get(Settings.INVERT_Y), s.get(Settings.TOGGLE_SPRINT), s.get(Settings.TOGGLE_SNEAK));
+			case "controller.enabled", "controller.sensitivityH", "controller.sensitivityV", "controller.invertY", "controller.deadzoneL",
+				"controller.deadzoneR", "controller.deadzoneT", "controller.rumble", "controller.sprintOnStick" -> applyControllerConfig();
 			case "interface.showHud" -> GameView.HIDE_GUI = !s.get(Settings.SHOW_HUD);
 			case "interface.debugOverlay" -> {
 				if (sc != null) {
@@ -256,10 +275,57 @@ final class MerlinApp implements AppServices {
 			default -> {
 				if (key.equals("controls.key.*")) {
 					this.input.setBindings(s.bindings());
+				} else if (key.equals("controller.key.*")) {
+					this.input.setControllerBindings(s.controllerBindings());
 				}
 			}
 		}
 		this.ui.markDirty();
+	}
+
+	private void applyControllerConfig() {
+		Input4jInputSource src = this.controllerSource;
+		if (src == null) {
+			return;
+		}
+		SettingsManager s = this.settings;
+		src.configure(s.get(Settings.CONTROLLER_SENSITIVITY_H), s.get(Settings.CONTROLLER_SENSITIVITY_V),
+			s.get(Settings.CONTROLLER_DEADZONE_L), s.get(Settings.CONTROLLER_DEADZONE_R), s.get(Settings.CONTROLLER_DEADZONE_T),
+			s.get(Settings.CONTROLLER_INVERT_Y), s.get(Settings.CONTROLLER_SPRINT_ON_STICK));
+	}
+
+	/** Controller-Menünavigation: GUI_* Aktionen an den ScreenManager weitergeben (mit Auto-Repeat). */
+	private void controllerGuiActions(final long now) {
+		if (this.controllerSource == null || !this.ui.hasScreen()) {
+			return;
+		}
+		InputManager in = this.input;
+		GameAction nav = null;
+		if (in.presses(GameAction.GUI_CONFIRM) > 0) {
+			this.ui.action(GameAction.GUI_CONFIRM);
+			return;
+		}
+		if (in.presses(GameAction.GUI_BACK) > 0) {
+			this.ui.action(GameAction.GUI_BACK);
+			return;
+		}
+		if (in.down(GameAction.GUI_UP)) {
+			nav = GameAction.GUI_UP;
+		} else if (in.down(GameAction.GUI_DOWN)) {
+			nav = GameAction.GUI_DOWN;
+		} else if (in.down(GameAction.GUI_LEFT)) {
+			nav = GameAction.GUI_LEFT;
+		} else if (in.down(GameAction.GUI_RIGHT)) {
+			nav = GameAction.GUI_RIGHT;
+		}
+		if (nav == null) {
+			this.nextNavNanos = 0;
+			return;
+		}
+		if (this.nextNavNanos == 0 || now >= this.nextNavNanos) {
+			this.ui.action(nav);
+			this.nextNavNanos = now + (this.nextNavNanos == 0 ? NAV_INITIAL_DELAY_NS : NAV_REPEAT_DELAY_NS);
+		}
 	}
 
 	private int particleLevel() {
@@ -340,6 +406,7 @@ final class MerlinApp implements AppServices {
 				w.consumeUiScroll();
 			}
 			globalActions(scope);
+			controllerGuiActions(now);
 			if (uiOwnsInput) {
 				if (w.mouseCaptured()) {
 					w.setMouseCaptured(false);
@@ -528,6 +595,14 @@ final class MerlinApp implements AppServices {
 		GameScene sc = this.scene;
 		if (sc != null) {
 			sc.dispose(this.fps);
+		}
+		if (this.controllers != null) {
+			try {
+				this.controllers.close();
+			} catch (Exception e) {
+				System.out.println("[Controller] close() Fehler: " + e.getMessage());
+			}
+			this.controllers = null;
 		}
 		if (this.uiTest != null) {
 			this.uiTest.close();

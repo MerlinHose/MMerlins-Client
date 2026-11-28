@@ -4,6 +4,7 @@ import dev.mcresearch.protocolclient.physics.PlayerPhysics;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Merlin Input System (docs/60 §4): fragt je Bild alle registrierten Quellen ab und bildet über die Belegung den Zustand jeder
@@ -32,6 +33,7 @@ public final class InputManager {
 
 	private final List<InputSource> sources = new ArrayList<>();
 	private KeyBindings bindings = new KeyBindings();
+	private ControllerBindings controllerBindings = new ControllerBindings();
 	private final EnumMap<GameAction, ActionState> states = new EnumMap<>(GameAction.class);
 	private double sensitivity = 0.5;
 	private boolean invertY;
@@ -66,6 +68,14 @@ public final class InputManager {
 
 	public void setBindings(final KeyBindings b) {
 		this.bindings = b;
+	}
+
+	public ControllerBindings controllerBindings() {
+		return this.controllerBindings;
+	}
+
+	public void setControllerBindings(final ControllerBindings b) {
+		this.controllerBindings = b;
 	}
 
 	/** Mausempfindlichkeit 0…1 (Vanilla-Skala, 0,5 = 100 %), Y-Achse umkehren, Sprint/Schleichen als Umschalter. */
@@ -106,7 +116,7 @@ public final class InputManager {
 		}
 		this.scope = s;
 		for (GameAction a : GameAction.values()) {
-			this.states.put(a, allowed(a.context, s) ? read(this.bindings.get(a)) : ActionState.IDLE);
+			this.states.put(a, allowed(a.context, s) ? readCombined(a) : ActionState.IDLE);
 		}
 		if (this.toggleSprint) {
 			if (presses(GameAction.SPRINT) % 2 == 1) {
@@ -118,6 +128,19 @@ public final class InputManager {
 				this.sneakLatched = !this.sneakLatched;
 			}
 		}
+	}
+
+	/** Liest Tastatur- und Controller-Belegung und akkumuliert den Zustand. */
+	private ActionState readCombined(final GameAction a) {
+		ActionState kb = read(this.bindings.get(a));
+		ActionState ctrl = read(this.controllerBindings.get(a));
+		if (ctrl == ActionState.IDLE) {
+			return kb;
+		}
+		if (kb == ActionState.IDLE) {
+			return ctrl;
+		}
+		return new ActionState(kb.down() || ctrl.down(), kb.presses() + ctrl.presses(), kb.value() + ctrl.value());
 	}
 
 	private ActionState read(final InputCode code) {
@@ -157,7 +180,12 @@ public final class InputManager {
 	 * auswerten (Inventar: Inventartaste schließt, 1–9/F tauschen, Q wirft; wie Vanilla {@code AbstractContainerScreen#keyPressed}).
 	 */
 	public int rawPresses(final GameAction a) {
-		InputCode code = this.bindings.get(a);
+		int n = rawPressesFor(this.bindings.get(a));
+		n += rawPressesFor(this.controllerBindings.get(a));
+		return n;
+	}
+
+	private int rawPressesFor(final InputCode code) {
 		if (code.isNone()) {
 			return 0;
 		}
