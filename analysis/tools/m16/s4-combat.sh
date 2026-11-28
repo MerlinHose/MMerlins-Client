@@ -58,7 +58,6 @@ fi
 server_cmd "clear $NAME"; sleep 0.5
 server_cmd "item replace entity $NAME hotbar.1 with minecraft:bread 8"
 server_cmd "effect clear $NAME"
-server_cmd "effect give $NAME minecraft:hunger 5 2"   # Hunger III → schnell hungrig
 sleep 1
 
 # Spieler auf 10 HP bringen
@@ -73,26 +72,42 @@ else
 fi
 server_query "data get entity $NAME Health" | sed 's/.*data: //' | log "server health:" || true
 
-# Hunger: Brot essen
-# Hinweis: data modify entity FoodLevel ist in MC 26.3 nicht schreibbar für Spieler-NBT.
-# Test prüft, ob der Ess-Befehl korrekt ausgeführt wird (EAT-Ausgabe des Clients).
+# Hunger: Hunger-Effekt amplifier=50 (Hunger 51) für 30s
+# 0.005×51=0.255 Exhaustion/Tick; 15s=300 Ticks; bei Sättigung ~7:
+#   - Saturation-Drain: ~6s → danach ~11 FoodLevel-Drops
+# Nach Ablauf FoodLevel messen, dann Brot essen und food VORHER→NACHHER prüfen.
 server_cmd "effect clear $NAME"
 server_cmd "attribute $NAME minecraft:max_health base set 20"
+server_cmd "effect give $NAME minecraft:hunger 30 50"
+log "15s warten auf FoodLevel-Abfall (Hunger 51)..."
+sleep 15
+server_cmd "effect clear $NAME"
 sleep 0.5
+F_BEFORE=$(client_field food)
+log "food level before eating: $F_BEFORE"
+if [ -n "$F_BEFORE" ] && [ "$F_BEFORE" -lt 20 ] 2>/dev/null; then
+  verdict OK "s4.2 food level reduced to $F_BEFORE via hunger effect"
+else
+  verdict FAIL "s4.2 food level not reduced (food=$F_BEFORE) – Hunger-Effekt MC 26.3 unwirksam"
+fi
 act "slot 2"
 act "eat 100"
 if echo "$LAST" | grep -qE "EAT held="; then
-  EAT_INFO=$(echo "$LAST" | grep -oE "EAT held=[^$]*" | head -1)
-  verdict OK "s4.2 eat command processed ($EAT_INFO)"
+  EAT_LINE=$(echo "$LAST" | grep -oE "food [0-9]+->[0-9]+")
+  EAT_BEFORE=$(echo "$EAT_LINE" | grep -oE "[0-9]+" | head -1)
+  EAT_AFTER=$(echo "$EAT_LINE" | grep -oE "[0-9]+" | tail -1)
+  if [ -n "$EAT_AFTER" ] && [ -n "$EAT_BEFORE" ] && [ "$EAT_AFTER" -gt "$EAT_BEFORE" ] 2>/dev/null; then
+    verdict OK "s4.2 bread consumed, food $EAT_BEFORE->$EAT_AFTER"
+  else
+    verdict FAIL "s4.2 eating did not increase food ($EAT_BEFORE->$EAT_AFTER)"
+  fi
 else
   verdict FAIL "s4.2 eat command not processed"
 fi
 
-# Heilen (natürliche Regeneration aktivieren, warten)
+# Heilen: nach dem Essen hat der Spieler food≥13 und saturation≥6 (Brot) → natürliche Regen
 server_cmd "gamerule naturalRegeneration true"; sleep 0.5
-# Auf volle Nahrung setzen
-server_query "data merge entity $NAME {FoodLevel:20,FoodSaturationLevel:5.0f}" > /dev/null 2>&1 || true
-sleep 3  # 3 Regenerations-Ticks bei voll satt
+sleep 3  # 3 Sekunden Regen bei vorhandener Sättigung
 H_REGEN=$(server_query "data get entity $NAME Health" \
   | sed -n 's/.*data: \([0-9.]*\)[f]/\1/p')
 log "health after regeneration: $H_REGEN"
