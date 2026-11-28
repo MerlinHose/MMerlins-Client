@@ -54,6 +54,8 @@ final class MerlinApp implements AppServices {
 	private Input4jInputSource controllerSource;
 	/** Navigations-Auto-Repeat: Zeitstempel des nächsten erlaubten Navigationsschritts. */
 	private long nextNavNanos;
+	/** Zeitstempel des letzten Frames (für Delta-Zeit der Controller-Kamera). */
+	private long prevFrameNanos;
 	private static final long NAV_INITIAL_DELAY_NS = 400_000_000L;
 	private static final long NAV_REPEAT_DELAY_NS = 150_000_000L;
 	private ConnectionManager connections;
@@ -295,8 +297,8 @@ final class MerlinApp implements AppServices {
 	}
 
 	/** Controller-Menünavigation: GUI_* Aktionen an den ScreenManager weitergeben (mit Auto-Repeat). */
-	private void controllerGuiActions(final long now) {
-		if (this.controllerSource == null || !this.ui.hasScreen()) {
+	private void controllerGuiActions(final long now, final boolean uiOwnsInput) {
+		if (this.controllerSource == null || !this.ui.hasScreen() || !uiOwnsInput) {
 			return;
 		}
 		InputManager in = this.input;
@@ -397,6 +399,13 @@ final class MerlinApp implements AppServices {
 			// ---- Eingabe: Bereich nach dem Zustand zu Bildbeginn ----
 			InputManager.Scope scope = this.scene == null || !this.scene.session.playing() ? InputManager.Scope.MENU
 				: this.ui.hasScreen() ? InputManager.Scope.WORLD_SCREEN : InputManager.Scope.WORLD;
+			double deltaSeconds = this.prevFrameNanos > 0 ? (now - this.prevFrameNanos) / 1_000_000_000.0 : 1.0 / 60.0;
+			deltaSeconds = Math.min(deltaSeconds, 0.1);
+			this.prevFrameNanos = now;
+			Input4jInputSource cs = this.controllerSource;
+			if (cs != null) {
+				cs.configureFrame(deltaSeconds);
+			}
 			this.input.update(scope);
 			// Besitz der Eingabe zu Bildbeginn: eine Taste, die einen Screen öffnet (Esc → Pause), darf ihn nicht im selben Bild wieder schließen
 			boolean uiOwnsInput = this.ui.hasScreen() && !this.ui.gameHandlesInput();
@@ -406,7 +415,7 @@ final class MerlinApp implements AppServices {
 				w.consumeUiScroll();
 			}
 			globalActions(scope);
-			controllerGuiActions(now);
+			controllerGuiActions(now, uiOwnsInput);
 			if (uiOwnsInput) {
 				if (w.mouseCaptured()) {
 					w.setMouseCaptured(false);

@@ -239,9 +239,15 @@ public final class InputManager {
 	 * Schnellzugriff-Schritte: positiv = nach links ({@code ScrollWheelHandler}: Rad hoch = vorheriger Platz), je Richtung höchstens 9.
 	 */
 	public int hotbarSteps() {
-		int prev = steps(this.states.get(GameAction.HOTBAR_PREVIOUS), this.bindings.get(GameAction.HOTBAR_PREVIOUS));
-		int next = steps(this.states.get(GameAction.HOTBAR_NEXT), this.bindings.get(GameAction.HOTBAR_NEXT));
+		int prev = stepsForAction(GameAction.HOTBAR_PREVIOUS);
+		int next = stepsForAction(GameAction.HOTBAR_NEXT);
 		return prev - next;
+	}
+
+	private int stepsForAction(final GameAction a) {
+		int kb = steps(read(this.bindings.get(a)), this.bindings.get(a));
+		int ctrl = Math.min(9, rawPressesFor(this.controllerBindings.get(a)));
+		return Math.min(9, kb + ctrl);
 	}
 
 	private static int steps(final ActionState s, final InputCode code) {

@@ -104,6 +104,98 @@ class ControllerBindingsTest {
 		assertNotEquals(0.0, val, "Kamera-H sollte nicht null sein wenn Stick ausgelenkt");
 	}
 
+	/** Bug-Regression: axisCache[AXIS_RIGHT_X] darf nicht von LT (AXIS_LT) überschrieben werden. */
+	@Test
+	void axisCacheRightStickNotOverwrittenByTrigger() {
+		InputManager im = new InputManager();
+		FakeControllerSource fake = new FakeControllerSource();
+		im.register(fake);
+		ControllerBindings cb = new ControllerBindings();
+		im.setControllerBindings(cb);
+
+		// Rechter Stick X gesetzt; LT auf anderen Wert (simuliert den Bug: LT würde Index 2 überschreiben)
+		fake.setAxis(ControllerBindings.AXIS_RIGHT_X, 0.8);
+		fake.setAxis(ControllerBindings.AXIS_LT, 0.0);
+		im.update(InputManager.Scope.WORLD);
+
+		double lookH = im.state(GameAction.LOOK_HORIZONTAL).value();
+		assertNotEquals(0.0, lookH, "LOOK_HORIZONTAL muss den rechten Stick (Achse " + ControllerBindings.AXIS_RIGHT_X + ") lesen, nicht LT");
+
+		// LT-Achse setzen, rechten Stick auf 0 – LOOK_HORIZONTAL muss jetzt 0 sein
+		fake.setAxis(ControllerBindings.AXIS_RIGHT_X, 0.0);
+		fake.setAxis(ControllerBindings.AXIS_LT, 0.9);
+		im.update(InputManager.Scope.WORLD);
+
+		assertEquals(0.0, im.state(GameAction.LOOK_HORIZONTAL).value(), 0.001,
+			"LOOK_HORIZONTAL darf nicht durch LT beeinflusst werden");
+	}
+
+	/** Bug-Regression: RB gehalten erzeugt nur beim ersten Frame einen Hotbar-Schritt. */
+	@Test
+	void hotbarStepsControllerButtonHeldDoesNotScrollEveryFrame() {
+		InputManager im = new InputManager();
+		FakeControllerSource fake = new FakeControllerSource();
+		im.register(fake);
+		ControllerBindings cb = new ControllerBindings();
+		im.setControllerBindings(cb);
+
+		// Frame 1: RB wird gedrückt (rising edge) → 1 Press
+		fake.setButton(ControllerBindings.BTN_RB, true);
+		im.update(InputManager.Scope.WORLD);
+		int step1 = im.hotbarSteps();
+
+		// Frame 2: RB wird gehalten (kein neuer Press) → 0 Presses
+		im.update(InputManager.Scope.WORLD);
+		int step2 = im.hotbarSteps();
+
+		assertEquals(1, Math.abs(step1), "Beim Drücken von RB genau 1 Hotbar-Schritt");
+		assertEquals(0, step2, "Beim Halten von RB kein weiterer Hotbar-Schritt");
+	}
+
+	/** Stick-Digitalgrenze: virtueller Button inaktiv → Aktion nicht aktiv; aktiv → Aktion aktiv. */
+	@Test
+	void deadzoneDoesNotLeakBelowThreshold() {
+		InputManager im = new InputManager();
+		FakeControllerSource fake = new FakeControllerSource();
+		im.register(fake);
+		ControllerBindings cb = new ControllerBindings();
+		im.setControllerBindings(cb);
+
+		// Virtueller Button nicht gesetzt → MOVE_FORWARD inaktiv (unter dem Schwellwert)
+		fake.setButton(ControllerBindings.VBTN_STICK_L_FWD, false);
+		im.update(InputManager.Scope.WORLD);
+		assertFalse(im.down(GameAction.MOVE_FORWARD),
+			"MOVE_FORWARD darf ohne aktiven virtuellen Button nicht aktiv sein");
+
+		// Virtueller Button gesetzt → MOVE_FORWARD aktiv (über dem Schwellwert)
+		fake.setButton(ControllerBindings.VBTN_STICK_L_FWD, true);
+		im.update(InputManager.Scope.WORLD);
+		assertTrue(im.down(GameAction.MOVE_FORWARD),
+			"MOVE_FORWARD muss mit aktivem virtuellen Button aktiv sein");
+	}
+
+	/** Tastatur und Controller addieren Presses (kein Doppelzählen über Bindings und ControllerBindings). */
+	@Test
+	void simultaneousKeyboardAndControllerDoNotMultiplyPresses() {
+		InputManager im = new InputManager();
+		FakeControllerSource fake = new FakeControllerSource();
+		im.register(fake);
+		ControllerBindings cb = new ControllerBindings();
+		im.setControllerBindings(cb);
+
+		// A-Button einmal gedrückt → genau 1 Press (nicht durch readCombined doppelt gezählt)
+		fake.setButton(ControllerBindings.BTN_A, true);
+		im.update(InputManager.Scope.WORLD);
+		int firstFramePresses = im.presses(GameAction.JUMP);
+
+		// Zweiter Frame: A gehalten → kein neuer Press
+		im.update(InputManager.Scope.WORLD);
+		int secondFramePresses = im.presses(GameAction.JUMP);
+
+		assertEquals(1, firstFramePresses, "Genau 1 Press beim Drücken des A-Buttons");
+		assertEquals(0, secondFramePresses, "Kein Press beim Halten des A-Buttons");
+	}
+
 	/** Einfacher Fake-Controller: setzt direkt Buttons und Achsen, gibt sie über InputSource zurück. */
 	static final class FakeControllerSource implements InputSource {
 		private final boolean[] buttons = new boolean[256];

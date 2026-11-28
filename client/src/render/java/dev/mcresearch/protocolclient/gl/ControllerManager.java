@@ -171,6 +171,26 @@ final class ControllerManager implements AutoCloseable {
 		}
 	}
 
+	/** Rohzustand aller Achsen und Buttons für die Diagnose (docs/67 §6). */
+	String diagnosticDump() {
+		if (!hasDevice()) {
+			return "[Controller] kein Gerät verbunden";
+		}
+		StringBuilder sb = new StringBuilder("[Controller] Diagnose: ").append(this.active.getDisplayName()).append('\n');
+		sb.append("  Achsen:");
+		for (int i = 0; i < 6; i++) {
+			sb.append(" [").append(i).append("]=").append(String.format(java.util.Locale.ROOT, "%.3f", rawAxis(i)));
+		}
+		sb.append('\n').append("  Buttons:");
+		for (int i = 0; i < 16; i++) {
+			float v = rawButton(i);
+			if (v > 0.01f) {
+				sb.append(" [").append(i).append("]=").append(String.format(java.util.Locale.ROOT, "%.1f", v));
+			}
+		}
+		return sb.toString();
+	}
+
 	/** Liefert eine lesbare Zusammenfassung für die Einstellungsseite. */
 	String statusLine() {
 		if (!hasDevice()) {

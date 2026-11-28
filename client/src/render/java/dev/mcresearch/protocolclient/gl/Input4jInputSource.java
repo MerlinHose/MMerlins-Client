@@ -35,6 +35,8 @@ final class Input4jInputSource implements InputSource {
 	private volatile double deadzoneT = 0.05;
 	private volatile boolean invertY;
 	private volatile boolean sprintOnStick = true;
+	/** Delta-Zeit des aktuellen Frames in Sekunden (gesetzt per {@link #configureFrame}). */
+	private volatile double frameScale = 1.0 / 60.0;
 
 	/** Zustand des letzten Frames (für Presses-Erkennung: nur steigende Flanke). */
 	private final boolean[] prevButton = new boolean[256];
@@ -45,6 +47,11 @@ final class Input4jInputSource implements InputSource {
 
 	Input4jInputSource(final ControllerManager mgr) {
 		this.mgr = mgr;
+	}
+
+	/** Delta-Zeit dieses Frames setzen (einmal je Frame vor poll; sichert frameratunabhängige Kamerabewegung). */
+	void configureFrame(final double deltaSeconds) {
+		this.frameScale = deltaSeconds;
 	}
 
 	/** Sensitivitäts- und Deadzone-Parameter aus den Einstellungen aktualisieren (einmal je Frame vor poll). */
@@ -80,13 +87,13 @@ final class Input4jInputSource implements InputSource {
 			return;
 		}
 		// Achsen lesen und Deadzone anwenden
-		double lx = applyDeadzone1D(this.mgr.rawAxis(ControllerBindings.AXIS_LEFT_X), this.deadzoneL);
-		double ly = applyDeadzone1D(this.mgr.rawAxis(ControllerBindings.AXIS_LEFT_Y), this.deadzoneL);
+		double lx = toDouble(this.mgr.rawAxis(ControllerBindings.AXIS_LEFT_X), this.deadzoneL);
+		double ly = toDouble(this.mgr.rawAxis(ControllerBindings.AXIS_LEFT_Y), this.deadzoneL);
 		applyRadialDeadzone(lx, ly, this.deadzoneL, this.axisCache, 0);
 
-		double rx = applyDeadzone1D(this.mgr.rawAxis(ControllerBindings.AXIS_RIGHT_X), this.deadzoneR);
-		double ry = applyDeadzone1D(this.mgr.rawAxis(ControllerBindings.AXIS_RIGHT_Y), this.deadzoneR);
-		applyRadialDeadzone(rx, ry, this.deadzoneR, this.axisCache, 2);
+		double rx = toDouble(this.mgr.rawAxis(ControllerBindings.AXIS_RIGHT_X), this.deadzoneR);
+		double ry = toDouble(this.mgr.rawAxis(ControllerBindings.AXIS_RIGHT_Y), this.deadzoneR);
+		applyRadialDeadzone(rx, ry, this.deadzoneR, this.axisCache, ControllerBindings.AXIS_RIGHT_X);
 
 		this.axisCache[ControllerBindings.AXIS_LT] = applyDeadzoneLinear(this.mgr.rawAxis(ControllerBindings.AXIS_LT), this.deadzoneT);
 		this.axisCache[ControllerBindings.AXIS_RT] = applyDeadzoneLinear(this.mgr.rawAxis(ControllerBindings.AXIS_RT), this.deadzoneT);
@@ -134,8 +141,8 @@ final class Input4jInputSource implements InputSource {
 		switch (code) {
 			case ControllerBindings.AXIS_LEFT_X -> { return this.axisCache[0]; }
 			case ControllerBindings.AXIS_LEFT_Y -> { return this.axisCache[1]; }
-			case ControllerBindings.AXIS_RIGHT_X -> { return this.axisCache[2] * BASE_CAM_PIXELS * this.sensitivityH; }
-			case ControllerBindings.AXIS_RIGHT_Y -> { return this.axisCache[3] * BASE_CAM_PIXELS * this.sensitivityV * (this.invertY ? -1 : 1); }
+			case ControllerBindings.AXIS_RIGHT_X -> { return this.axisCache[ControllerBindings.AXIS_RIGHT_X] * BASE_CAM_PIXELS * this.sensitivityH * this.frameScale * 60.0; }
+			case ControllerBindings.AXIS_RIGHT_Y -> { return this.axisCache[ControllerBindings.AXIS_RIGHT_Y] * BASE_CAM_PIXELS * this.sensitivityV * (this.invertY ? -1 : 1) * this.frameScale * 60.0; }
 			case ControllerBindings.AXIS_LT -> { return this.axisCache[ControllerBindings.AXIS_LT]; }
 			case ControllerBindings.AXIS_RT -> { return this.axisCache[ControllerBindings.AXIS_RT]; }
 			default -> { return 0.0; }
@@ -193,8 +200,8 @@ final class Input4jInputSource implements InputSource {
 		return Math.min(1.0, (v - inner) / (1.0 - inner));
 	}
 
-	/** Deadzone in einer Dimension (vorberechneter Rohwert ohne Clamp). */
-	private static double applyDeadzone1D(final float raw, final double inner) {
+	/** Konvertiert rohen Achswert zu double (Vorverarbeitung vor radialer Deadzone). */
+	private static double toDouble(final float raw, final double inner) {
 		return raw;
 	}
 
