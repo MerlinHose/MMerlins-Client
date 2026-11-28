@@ -1,10 +1,10 @@
-# 66 – Abschlussbericht M16 (Stand 2026-11-28): teilweise abgeschlossen
+# 66 – Abschlussbericht M16 (Stand 2026-11-28): fast abgeschlossen
 
 **Branch:** `m16-gameplay-qa`  
-**Letzter Commit:** `64f43c0`  
-**Status: S1–S5 bestanden. Soak, Regression und manuelle Spielabnahme ausstehend.**
+**Letzter Commit:** `1fe5354`  
+**Status: S1–S5, Soak und Regression bestanden. Manuelle Spielabnahme ausstehend.**
 
-Merge nach `main` noch nicht freigegeben.
+Merge nach `main` erst nach manueller Freigabe.
 
 ## 1. Ergebnisübersicht
 
@@ -17,12 +17,12 @@ Merge nach `main` noch nicht freigegeben.
 | Survival-Test s1 (Verbinden, Bewegung, Holz) | ✅ 12/12 bestanden |
 | Survival-Test s2 (Crafting) | ✅ 10/10 bestanden |
 | Survival-Test s3 (Blöcke, Kiste) | ✅ 15/15 bestanden |
-| Survival-Test s4 (Kampf, Respawn) | ✅ 13/13 bestanden |
+| Survival-Test s4 (Kampf, Respawn) | ✅ 14/14 bestanden |
 | Survival-Test s5 (Reconnect) | ✅ 9/9 bestanden |
-| s4.2 Essen-Test (verbessert) | [O] – Fix erstellt, Verifikation ausstehend |
-| 60-Minuten-Stabilitätstest | [O] – ausstehend |
+| s4.2 Essen-Test (verbessert, 14/14) | ✅ verifiziert (food 8→20 bestätigt) |
+| 60-Minuten-Stabilitätstest | ✅ OK – 30 Zyklen, heap stabil (1455 MB Peak), 0 Crashes |
+| Vollständige Regression M1–M16 (47 Schritte) | ✅ 47/47 OK – alle exit=0, 17:06–19:38 |
 | Manuelle Spielabnahme | [O] – Anleitung erstellt, Durchführung ausstehend |
-| Vollständige Regression M1–M16 | [O] – ausstehend |
 
 ## 2. Abgeschlossene Phasen
 
@@ -42,12 +42,12 @@ Merge nach `main` noch nicht freigegeben.
 ## 3. Ausstehende Prüfungen
 
 Für den Abschluss erforderlich (in dieser Reihenfolge):
-1. s4.2 Essen-Test-Fix verifizieren (RAM ≥ 6800 MB).
-2. 60-Minuten-Stabilitätstest (`bash analysis/tools/m16-soak.sh m16-soak1`).
-3. Vollständige Regression M1–M16 (`bash analysis/tools/m16-regression.sh`).
-4. Eventuelle Fehlerkorrekturen aus Soak/Regression.
-5. Manuelle Spielabnahme durch Benutzer.
-6. Merge nach `main`.
+1. ✅ s4.2 Essen-Test-Fix verifiziert (food 8→20).
+2. ✅ 60-Minuten-Stabilitätstest bestanden (30 Zyklen, heap stabil).
+3. ✅ Vollständige Regression M1–M16 bestanden (47/47 Schritte exit=0).
+4. ✅ Keine Fehlerkorrekturen erforderlich (keine Regression, keine neuen Fehler).
+5. **[O]** Manuelle Spielabnahme durch Benutzer (Anleitung: https://claude.ai/artifact/RzTT6uVPHCzfpbFpr2ASkR).
+6. **[O]** Merge nach `main`.
 
 ## 4. Speicherverwaltung (gemessene Daten)
 

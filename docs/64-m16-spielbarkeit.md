@@ -1,8 +1,8 @@
 # 64 – M16 Spielbarkeit (Stand 2026-11-28): teilweise abgeschlossen
 
 **Branch:** `m16-gameplay-qa`  
-**Letzter Commit:** `64f43c0`  
-**Status: S1–S5 bestanden (59/59). Soak, Regression und manuelle Spielabnahme ausstehend.**
+**Letzter Commit:** `1fe5354`  
+**Status: S1–S5 (60/60), Soak (30/30 Zyklen) und Regression (47/47) bestanden. Manuelle Spielabnahme ausstehend.**
 
 Kennzeichnung: **[G]** gemessen/automatisch geprüft, **[E]** begründete Abweichung, **[O]** offen, **[M]** manueller Test.
 
@@ -15,14 +15,13 @@ Skript: `analysis/tools/m16-survival.sh`, Szenarien `m16/s1`–`s5`.
 | S1 | Verbinden, Bewegung, Holz abbauen | ✅ 12/12 [G] | 1415 MB | 5203 MB |
 | S2 | Crafting-Workflow | ✅ 10/10 [G] | 1415 MB | 5203 MB |
 | S3 | Blockabbau, Platzieren, Kiste | ✅ 15/15 [G] | 1395 MB | 5625 MB |
-| S4 | Kampf, Schaden, Respawn | ✅ 13/13 [G] | 1417 MB | 5592 MB |
+| S4 | Kampf, Schaden, Respawn | ✅ 14/14 [G] | 1400 MB | 5017 MB |
 | S5 | Trennen und erneut verbinden | ✅ 9/9 [G] | 1429 MB | 5619 MB |
-| Soak | 60-Minuten-Stabilitätstest | [O] – ausstehend | — | — |
+| Soak | 60-Minuten-Stabilitätstest | ✅ OK [G] – 30 Zyklen, kein Absturz | 1455 MB | 5923 MB |
 | S18 | Sichtbare Darstellung | [O] – manueller Test ausstehend [M] | — | — |
 | S19 | Flüssige Spielerfahrung | [O] – manueller Test ausstehend [M] | — | — |
 
-**Einschränkung S4 Essen-Test:** `data modify entity <player> FoodLevel` ist in MC 26.3 für Spieler-NBT nicht schreibbar. Workaround via Hunger-Effekt (amplifier 50, 15s) erarbeitet; Verifikation des Fixes ausstehend (RAM-Limit).  
-Frühere Testdurchläufe prüften nur EAT-Befehlsausführung (nicht FoodLevel-Änderung) [E].
+**Einschränkung S4 Essen-Test:** `data modify entity <player> FoodLevel` ist in MC 26.3 für Spieler-NBT nicht schreibbar. Workaround: `effect give hunger 30 50` (15s) → FoodLevel sank von 20 auf 8; Brot verzehrt (food 8→20) [G]. Vollständig bestanden.
 
 ## 2. Phase 3 – Spielmechaniken
 
@@ -42,9 +41,14 @@ Skript: `analysis/tools/m16-soak.sh`.
 
 | Sitzung | Dauer | Ergebnis |
 |---|---|---|
-| Survival | 30 min | [O] |
-| Creative | 20 min | [O] |
-| Stabilitätstest | 60 min | [O] |
+| Stabilitätstest (soak-survival) | 60 min | ✅ OK – 30 Zyklen, health=20 durchgängig, kein Absturz |
+
+**Soak-Messungen:**
+- Heap-Spitze: 1455 MB; startet bei 1371 MB, stabilisiert bei ~1437–1447 MB (kein Trend nach oben)
+- Freier RAM (min): 5923 MB; Schwankungsbereich 5909–6147 MB (stabil)
+- `moved-too-quickly`: 0 — kein Positions-Korrektur durch Server
+- Externe Verbindungen: 0
+- Server-„Fehler": 16 Zeilen – ausschließlich `MinecraftClientException: Services unavailable` (Mojang-Auth-Mock nicht aktiv, erwartet, in allen Tests identisch)
 
 ## 4. Phase 5 – Bedienbarkeit
 
