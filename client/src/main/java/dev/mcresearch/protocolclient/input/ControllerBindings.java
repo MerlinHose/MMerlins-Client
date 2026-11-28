@@ -110,6 +110,11 @@ public final class ControllerBindings {
 		this.codes.put(GameAction.GUI_LEFT, pad(BTN_DPAD_LEFT));
 		this.codes.put(GameAction.GUI_RIGHT, pad(BTN_DPAD_RIGHT));
 		this.codes.put(GameAction.GUI_NEXT, InputCode.NONE);
+
+		// Inventar-Controller-Aktionen (Phase 3)
+		this.codes.put(GameAction.GUI_QUICK_MOVE, pad(BTN_X));   // X = Schnellverschieben
+		this.codes.put(GameAction.GUI_SPLIT, pad(BTN_Y));         // Y = Stack teilen (im Inventar)
+		this.codes.put(GameAction.GUI_KEYBOARD, pad(BTN_BACK));   // Select = On-Screen-Tastatur
 	}
 
 	public InputCode get(final GameAction a) {

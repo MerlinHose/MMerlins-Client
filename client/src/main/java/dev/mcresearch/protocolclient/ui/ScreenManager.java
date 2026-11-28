@@ -502,6 +502,12 @@ public final class ScreenManager {
 		}
 	}
 
+	/** Prüft ob aktuell ein Texteingabefeld fokussiert ist (für On-Screen-Tastatur). */
+	public boolean hasTextFocus() {
+		Widget f = this.ctx.focused();
+		return f instanceof TextInput;
+	}
+
 	/** Menünavigation über Aktionen (Tastatur heute, Controller ab M17). */
 	public void action(final GameAction a) {
 		this.dirty = true;

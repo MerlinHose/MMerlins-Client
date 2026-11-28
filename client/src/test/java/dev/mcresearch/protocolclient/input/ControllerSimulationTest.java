@@ -136,6 +136,61 @@ class ControllerSimulationTest {
 		assertEquals(0.0, im.state(GameAction.LOOK_HORIZONTAL).value(), 0.001, "Nach Trennung: Kamera stationär");
 	}
 
+	/** Phase 3: BTN_X im WORLD_SCREEN löst GUI_QUICK_MOVE aus; DROP_ITEM bleibt inaktiv. */
+	@Test
+	void inventoryShiftClickViaController() {
+		InputManager im = new InputManager();
+		ControllerBindingsTest.FakeControllerSource fake = new ControllerBindingsTest.FakeControllerSource();
+		im.register(fake);
+		im.setControllerBindings(new ControllerBindings());
+
+		fake.setButton(ControllerBindings.BTN_X, true);
+		im.update(InputManager.Scope.WORLD_SCREEN);
+
+		assertTrue(im.presses(GameAction.GUI_QUICK_MOVE) > 0,
+			"BTN_X im WORLD_SCREEN loest GUI_QUICK_MOVE aus");
+		assertEquals(0, im.presses(GameAction.DROP_ITEM),
+			"DROP_ITEM darf im WORLD_SCREEN nicht feuern (Context.GAME)");
+	}
+
+	/** Phase 3: Analoger Stick-Wert ist proportional zur Stickauslenkung. */
+	@Test
+	void movementAnalogIntensity() {
+		InputManager im = new InputManager();
+		ControllerBindingsTest.FakeControllerSource fake = new ControllerBindingsTest.FakeControllerSource();
+		im.register(fake);
+		im.setControllerBindings(new ControllerBindings());
+
+		fake.setAxis(ControllerBindings.AXIS_RIGHT_X, 0.5);
+		im.update(InputManager.Scope.WORLD);
+		double low = im.state(GameAction.LOOK_HORIZONTAL).value();
+
+		fake.setAxis(ControllerBindings.AXIS_RIGHT_X, 1.0);
+		im.update(InputManager.Scope.WORLD);
+		double high = im.state(GameAction.LOOK_HORIZONTAL).value();
+
+		assertTrue(high > low, "Groessere Stickauslenkung ergibt groesseren Kamera-Delta");
+		assertEquals(2.0, high / low, 0.01, "Doppelte Auslenkung ergibt doppelten Kamera-Delta");
+	}
+
+	/** Phase 3: Diagonale Eingabe aktiviert beide Achsen gleichzeitig. */
+	@Test
+	void diagonalMovementActivatesBothAxes() {
+		InputManager im = new InputManager();
+		ControllerBindingsTest.FakeControllerSource fake = new ControllerBindingsTest.FakeControllerSource();
+		im.register(fake);
+		im.setControllerBindings(new ControllerBindings());
+
+		fake.setButton(ControllerBindings.VBTN_STICK_L_FWD, true);
+		fake.setButton(ControllerBindings.VBTN_STICK_L_RIGHT, true);
+		im.update(InputManager.Scope.WORLD);
+
+		assertTrue(im.down(GameAction.MOVE_FORWARD), "Diagonal: Vorwaerts aktiv");
+		assertTrue(im.down(GameAction.MOVE_RIGHT), "Diagonal: Rechts aktiv");
+		assertFalse(im.down(GameAction.MOVE_BACKWARD), "Diagonal: Rueckwaerts inaktiv");
+		assertFalse(im.down(GameAction.MOVE_LEFT), "Diagonal: Links inaktiv");
+	}
+
 	/** Im MENU-Bereich dürfen keine Spielweltaktionen (MOVE_*, ATTACK, USE) feuern. */
 	@Test
 	void movementDoesNotFireInMenuScope() {

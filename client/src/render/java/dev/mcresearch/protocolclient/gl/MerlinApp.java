@@ -56,6 +56,14 @@ final class MerlinApp implements AppServices {
 	private long nextNavNanos;
 	/** Zeitstempel des letzten Frames (für Delta-Zeit der Controller-Kamera). */
 	private long prevFrameNanos;
+	/** On-Screen-Tastatur für Controller-Texteingabe (Phase 3). */
+	private ControllerKeyboard controllerKeyboard;
+	/** Kontext-sensitive Eingabehinweise am Bildschirmrand (Phase 3). */
+	private ControllerHints controllerHints;
+	/** Letzter aktiver Eingabemodus: true = Controller, false = Tastatur/Maus. */
+	private boolean lastInputWasController;
+	/** Schwelle für Stickdrift-Guard: unter diesem Analogwert kein Moduswechsel. */
+	private static final double INPUT_SWITCH_THRESHOLD = 0.25;
 	private static final long NAV_INITIAL_DELAY_NS = 400_000_000L;
 	private static final long NAV_REPEAT_DELAY_NS = 150_000_000L;
 	private ConnectionManager connections;
@@ -186,6 +194,8 @@ final class MerlinApp implements AppServices {
 				System.out.println("[Controller] " + cm.statusLine());
 			}
 		}
+		this.controllerKeyboard = new ControllerKeyboard();
+		this.controllerHints = new ControllerHints();
 		this.videoModes = this.window.videoModes();
 		this.ui.resize(this.window.width(), this.window.height(), this.settings.get(Settings.GUI_SCALE));
 		this.settings.addListener(this::apply);
@@ -415,7 +425,29 @@ final class MerlinApp implements AppServices {
 				w.consumeUiScroll();
 			}
 			globalActions(scope);
-			controllerGuiActions(now, uiOwnsInput);
+			// Stickdrift-Guard: Moduswechsel nur bei signifikanter Controller-Eingabe
+			boolean anyControllerInput = this.input.rawPresses(GameAction.GUI_CONFIRM) > 0
+				|| this.input.rawPresses(GameAction.GUI_BACK) > 0
+				|| this.input.rawPresses(GameAction.GUI_UP) > 0
+				|| this.input.rawPresses(GameAction.GUI_DOWN) > 0
+				|| this.input.rawPresses(GameAction.GUI_LEFT) > 0
+				|| this.input.rawPresses(GameAction.GUI_RIGHT) > 0
+				|| this.input.rawPresses(GameAction.GUI_KEYBOARD) > 0;
+			if (anyControllerInput) {
+				this.lastInputWasController = true;
+			}
+			// On-Screen-Tastatur öffnen wenn SELECT gedrückt und Textfeld fokussiert
+			if (this.controllerKeyboard != null && !this.controllerKeyboard.isVisible()
+					&& this.input.rawPresses(GameAction.GUI_KEYBOARD) > 0
+					&& this.ui.hasTextFocus()) {
+				this.controllerKeyboard.open(ch -> this.ui.charTyped(ch));
+			}
+			// Tastatur verarbeitet Eingabe (sperrt normale GUI-Aktionen wenn aktiv)
+			if (this.controllerKeyboard != null && this.controllerKeyboard.isVisible()) {
+				this.controllerKeyboard.update(now, this.input);
+			} else {
+				controllerGuiActions(now, uiOwnsInput);
+			}
 			if (uiOwnsInput) {
 				if (w.mouseCaptured()) {
 					w.setMouseCaptured(false);
@@ -460,6 +492,25 @@ final class MerlinApp implements AppServices {
 			Screen topNow = this.ui.current();
 			if (topNow != null && !topNow.handledByGame()) {
 				this.res.ui.draw(this.ui, this.ui.consumeDirty());
+			}
+			// Controller-Overlay: Hints und On-Screen-Tastatur
+			if (this.lastInputWasController) {
+				ControllerHints.Context hintCtx;
+				if (this.controllerKeyboard != null && this.controllerKeyboard.isVisible()) {
+					hintCtx = ControllerHints.Context.KEYBOARD;
+				} else if (uiOwnsInput) {
+					hintCtx = ControllerHints.Context.INVENTORY;
+				} else if (this.ui.hasScreen()) {
+					hintCtx = ControllerHints.Context.MENU;
+				} else {
+					hintCtx = ControllerHints.Context.WORLD;
+				}
+				if (this.controllerHints != null) {
+					this.controllerHints.draw(this.res.hud, w.width(), w.height(), hintCtx);
+				}
+			}
+			if (this.controllerKeyboard != null && this.controllerKeyboard.isVisible()) {
+				this.controllerKeyboard.draw(this.res.hud, w.width(), w.height());
 			}
 			if (this.o.screenshot() != null && this.frames == this.o.screenshotFrame()) {
 				w.screenshot(this.o.screenshot());
@@ -612,6 +663,22 @@ final class MerlinApp implements AppServices {
 				System.out.println("[Controller] close() Fehler: " + e.getMessage());
 			}
 			this.controllers = null;
+		}
+		if (this.controllerKeyboard != null) {
+			try {
+				this.controllerKeyboard.close();
+			} catch (Exception e) {
+				System.out.println("[Controller] ControllerKeyboard close() Fehler: " + e.getMessage());
+			}
+			this.controllerKeyboard = null;
+		}
+		if (this.controllerHints != null) {
+			try {
+				this.controllerHints.close();
+			} catch (Exception e) {
+				System.out.println("[Controller] ControllerHints close() Fehler: " + e.getMessage());
+			}
+			this.controllerHints = null;
 		}
 		if (this.uiTest != null) {
 			this.uiTest.close();

@@ -51,7 +51,7 @@ final class Input4jInputSource implements InputSource {
 
 	/** Delta-Zeit dieses Frames setzen (einmal je Frame vor poll; sichert frameratunabhängige Kamerabewegung). */
 	void configureFrame(final double deltaSeconds) {
-		this.frameScale = deltaSeconds;
+		this.frameScale = Math.min(deltaSeconds, 0.1);
 	}
 
 	/** Sensitivitäts- und Deadzone-Parameter aus den Einstellungen aktualisieren (einmal je Frame vor poll). */

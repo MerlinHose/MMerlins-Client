@@ -184,7 +184,7 @@ final class InventoryScreen implements AutoCloseable {
 		if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.SWAP_OFFHAND) > 0) {
 			key(session, 40, false);
 		}
-		if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.DROP_ITEM) > 0) {
+		if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.DROP_ITEM) > 0 && this.controllerSlot < 0) {
 			key(session, -1, w.controlDown());
 		}
 		// Controller-Cursor: Dpad-Navigation und Bestätigung
@@ -215,6 +215,28 @@ final class InventoryScreen implements AutoCloseable {
 					release(session, 0, cx, cy, false);
 				}
 			}
+			SlotBox focused = l.box(this.controllerSlot);
+			if (focused != null) {
+				double fx = focused.x() + focused.size() / 2.0;
+				double fy = focused.y() + focused.size() / 2.0;
+				long nanos = System.nanoTime();
+				if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_QUICK_MOVE) > 0) {
+					move(session, fx, fy);
+					press(session, 0, fx, fy, true, nanos);
+					release(session, 0, fx, fy, true);
+				}
+				if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_SPLIT) > 0) {
+					move(session, fx, fy);
+					press(session, 1, fx, fy, false, nanos);
+					release(session, 1, fx, fy, false);
+				}
+				if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.DROP_ITEM) > 0) {
+					keyAt(session, focused.slot(), -1, false);
+				}
+			}
+		}
+		if (this.controllerSlot >= 0 && input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_BACK) > 0) {
+			return true;
 		}
 		return closeKey;
 	}
@@ -364,6 +386,18 @@ final class InventoryScreen implements AutoCloseable {
 			}
 		} else if (session.inventory().cursor().isEmpty()) {
 			session.inventoryController().submit(new InventoryController.Swap(cid, b.slot(), key));
+		}
+	}
+
+	/** Slot-basierte Tastenaktion (Controller): sendet Throw/Swap direkt mit Platz-ID, ohne Mausposition. */
+	void keyAt(final ClientSession session, final int slot, final int key, final boolean control) {
+		int cid = session.inventory().currentId();
+		if (key == -1) {
+			if (!session.inventory().currentSlot(slot).isEmpty()) {
+				session.inventoryController().submit(new InventoryController.Throw(cid, slot, control));
+			}
+		} else if (session.inventory().cursor().isEmpty()) {
+			session.inventoryController().submit(new InventoryController.Swap(cid, slot, key));
 		}
 	}
 

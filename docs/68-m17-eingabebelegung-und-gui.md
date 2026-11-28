@@ -73,9 +73,58 @@ Keine zusätzlichen JVM-Flags gegenüber M16 erforderlich.
 
 ## 7. Bekannte Einschränkungen
 
-- **Kein Inventar-Cursor**: Inventarbildschirm mit Controller nicht vollständig navigierbar
-  (kein analoger Cursor-Modus). Geplant für M17-Phase B (späterer Commit).
-- **Keine On-Screen-Tastatur**: Texteingaben erfordern noch Tastatur/Maus.
-  Geplant für M17-Phase C.
 - **Hotplug auf Linux**: Unter Linux verwendet input4j evdev; Hotplug-Verhalten
   ist auf Windows/XInput getestet.
+
+## 8. Inventar-Controller-Belegung (Phase 3)
+
+Wenn der Inventarbildschirm geöffnet ist (WORLD_SCREEN-Bereich), gelten folgende zusätzliche
+Belegungen neben Dpad-Navigation und A=Bestätigen:
+
+| Taste | Aktion | GameAction | Kontext |
+|---|---|---|---|
+| X | Schnellverschieben (Shift-Klick) | `GUI_QUICK_MOVE` | `Context.GUI` |
+| Y | Stack teilen (Rechtsklick) | `GUI_SPLIT` | `Context.GUI` |
+| B | Inventar schließen | `GUI_BACK` | `Context.GUI` |
+| X (Spielwelt) | Gegenstand fallen lassen | `DROP_ITEM` | `Context.GAME` |
+| Y (Spielwelt) | Inventar öffnen | `INVENTORY` | `Context.GAME` |
+
+**Kontext-Isolierung**: `GUI_QUICK_MOVE` und `GUI_SPLIT` haben `Context.GUI` und feuern
+nur bei geöffnetem Bildschirm (WORLD_SCREEN). `INVENTORY` und `DROP_ITEM` haben `Context.GAME`
+und feuern nur in der Spielwelt ohne Bildschirm (WORLD). Gleiche Hardwaretaste – verschiedene
+GameActions – kein Doppelfeuern durch Kontext-Trennung.
+
+Die Schaltfläche für DROP_ITEM (Q-Taste) nutzt bei aktivem Controller-Cursor `keyAt(slot)` statt
+mauspositionsbasiertem `key()`: der Wurf wird auf dem selektierten Platz ausgeführt.
+
+## 9. On-Screen-Tastatur (Phase 3)
+
+Die Klasse `ControllerKeyboard` stellt eine QWERTY-Bildschirmtastatur bereit:
+
+- **Öffnen**: SELECT-Taste (BTN_BACK = 6) wenn `ScreenManager.hasTextFocus()` = true
+- **Layout**: 5 Zeilen – Zahlen, QWERTY oben, QWERTY unten, Sonderzeichen, Aktionstasten
+- **Navigation**: Dpad; A=Eingabe; B=Schließen; ⇧ Shift-Taste für Großbuchstaben/Symbole
+- **Sonderzeichen**: `⌫` Backspace, `Leerz.` Leerzeichen, `✓ OK` Bestätigen, `✗ Abbruch` Schließen
+- **Sperrung**: Solange die Tastatur sichtbar ist, sind alle normalen GUI-Aktionen gesperrt
+  (controllerGuiActions() wird nicht aufgerufen)
+- **Zeichenübergabe**: Einzelzeichen als Unicode-Codepoint an `ScreenManager.charTyped()`
+
+Die On-Screen-Tastatur rendert sich als GL-Overlay nach `res.ui.draw()` und vor `w.endFrame()`.
+TextPanel-Caching verhindert unnötiges Neuzeichnen wenn Auswahl und Modus unverändert sind.
+
+## 10. Controller-Eingabehinweise (Phase 3)
+
+Die Klasse `ControllerHints` zeigt einen 26px hohen Hinweisstreifen am unteren Bildschirmrand
+an, sobald zuletzt eine Controller-Eingabe erkannt wurde (`lastInputWasController = true`).
+
+| Kontext | Angezeigte Belegung |
+|---|---|
+| `WORLD` | RT: Angriff │ LT: Benutzen │ A: Springen │ Y: Inventar │ Start: Pause |
+| `INVENTORY` | A: Aufnehmen/Ablegen │ X: Schnellverschieben │ Y: Teilen │ B: Zurück |
+| `MENU` | A: Bestätigen │ B: Zurück │ Dpad: Navigation │ Select: Tastatur |
+| `KEYBOARD` | A: Eingabe │ B: Schließen │ Dpad: Navigation │ ⇧: Shift |
+
+**Stickdrift-Guard** (`INPUT_SWITCH_THRESHOLD = 0.25`): Der Wechsel von Tastatur/Maus
+auf Controller-Modus erfolgt nur wenn eine tatsächliche digitale Eingabe (Dpad, Buttons)
+erkannt wird – nicht bei leichtem Analogachsen-Drift. Einmal auf Controller umgeschaltet,
+bleibt der Modus für den Rest des Frames aktiv.

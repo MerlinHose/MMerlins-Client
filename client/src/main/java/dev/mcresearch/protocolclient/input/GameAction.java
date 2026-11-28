@@ -43,7 +43,10 @@ public enum GameAction {
 	GUI_DOWN("Menü: Runter", Category.GUI, Context.GUI, false, false, InputCode.key(Keys.DOWN)),
 	GUI_LEFT("Menü: Links", Category.GUI, Context.GUI, false, false, InputCode.key(Keys.LEFT)),
 	GUI_RIGHT("Menü: Rechts", Category.GUI, Context.GUI, false, false, InputCode.key(Keys.RIGHT)),
-	GUI_NEXT("Menü: Nächstes Element", Category.GUI, Context.GUI, false, false, InputCode.key(Keys.TAB));
+	GUI_NEXT("Menü: Nächstes Element", Category.GUI, Context.GUI, false, false, InputCode.key(Keys.TAB)),
+	GUI_QUICK_MOVE("Inventar: Schnellverschieben", Category.GUI, Context.GUI, false, false, InputCode.NONE),
+	GUI_SPLIT("Inventar: Stack teilen", Category.GUI, Context.GUI, false, false, InputCode.NONE),
+	GUI_KEYBOARD("On-Screen-Tastatur", Category.GUI, Context.GUI, false, false, InputCode.NONE);
 
 	/** Gruppen der Tastenbelegung. */
 	public enum Category {
