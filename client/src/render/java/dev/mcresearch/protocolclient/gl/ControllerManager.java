@@ -140,6 +140,12 @@ final class ControllerManager implements AutoCloseable {
 		this.listeners.remove(l);
 	}
 
+	/** Name des aktiven Geräts, oder leerer String wenn keins verbunden. */
+	String activeDeviceName() {
+		InputDevice a = this.active;
+		return a != null ? a.getDisplayName() : "";
+	}
+
 	/** Liest den rohen Wert einer Achse (−1…1 oder 0…1 für Trigger) ohne Deadzone-Verarbeitung. */
 	float rawAxis(final int axisId) {
 		InputDevice dev = this.active;

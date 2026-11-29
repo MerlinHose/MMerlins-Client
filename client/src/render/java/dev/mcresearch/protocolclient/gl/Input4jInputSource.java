@@ -210,6 +210,12 @@ final class Input4jInputSource implements InputSource {
 		return axisId >= 0 && axisId < this.axisCache.length ? this.axisCache[axisId] : 0.0;
 	}
 
+	/** Linker Stick X-Achse (nach Deadzone), für Menü-Navigation. Bereich: −1.0 bis 1.0. */
+	double leftStickX() { return this.axisCache[ControllerBindings.AXIS_LEFT_X]; }
+
+	/** Linker Stick Y-Achse (nach Deadzone), für Menü-Navigation. Positiv = unten. */
+	double leftStickY() { return this.axisCache[ControllerBindings.AXIS_LEFT_Y]; }
+
 	/** Gibt zurück, ob ein Controller verbunden ist. */
 	boolean hasController() {
 		return this.mgr.hasDevice();

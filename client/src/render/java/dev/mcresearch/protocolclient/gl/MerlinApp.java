@@ -62,8 +62,12 @@ final class MerlinApp implements AppServices {
 	private ControllerHints controllerHints;
 	/** Letzter aktiver Eingabemodus: true = Controller, false = Tastatur/Maus. */
 	private boolean lastInputWasController;
+	/** Controller-Profile-Verwaltung (Phase 5). */
+	private dev.mcresearch.protocolclient.input.ControllerProfileManager profileManager;
 	/** Schwelle für Stickdrift-Guard: unter diesem Analogwert kein Moduswechsel. */
 	private static final double INPUT_SWITCH_THRESHOLD = 0.25;
+	/** Schwellwert für analoge Menü-Navigation via linkem Stick. */
+	private static final double MENU_STICK_THRESHOLD = 0.5;
 	private static final long NAV_INITIAL_DELAY_NS = 400_000_000L;
 	private static final long NAV_REPEAT_DELAY_NS = 150_000_000L;
 	private ConnectionManager connections;
@@ -191,6 +195,20 @@ final class MerlinApp implements AppServices {
 				this.controllerSource = new Input4jInputSource(cm);
 				applyControllerConfig();
 				this.input.register(this.controllerSource);
+				this.profileManager = new dev.mcresearch.protocolclient.input.ControllerProfileManager();
+				this.profileManager.autoSelect(cm.activeDeviceName());
+				cm.addListener(new ControllerManager.ConnectionListener() {
+					@Override public void onConnected(de.gurkenlabs.input4j.InputDevice dev) {
+						if (MerlinApp.this.profileManager != null) {
+							MerlinApp.this.profileManager.autoSelect(dev.getDisplayName());
+						}
+					}
+					@Override public void onDisconnected(de.gurkenlabs.input4j.InputDevice dev) {
+						if (MerlinApp.this.profileManager != null) {
+							MerlinApp.this.profileManager.onDisconnected();
+						}
+					}
+				});
 				System.out.println("[Controller] " + cm.statusLine());
 			}
 		}
@@ -329,6 +347,15 @@ final class MerlinApp implements AppServices {
 			nav = GameAction.GUI_LEFT;
 		} else if (in.down(GameAction.GUI_RIGHT)) {
 			nav = GameAction.GUI_RIGHT;
+		}
+		// Analoger linker Stick als Menü-Navigation (Fallback wenn kein D-Pad-Signal)
+		if (nav == null) {
+			double lx = this.controllerSource.leftStickX();
+			double ly = this.controllerSource.leftStickY();
+			if (ly > MENU_STICK_THRESHOLD)       nav = GameAction.GUI_DOWN;
+			else if (ly < -MENU_STICK_THRESHOLD) nav = GameAction.GUI_UP;
+			else if (lx > MENU_STICK_THRESHOLD)  nav = GameAction.GUI_RIGHT;
+			else if (lx < -MENU_STICK_THRESHOLD) nav = GameAction.GUI_LEFT;
 		}
 		if (nav == null) {
 			this.nextNavNanos = 0;
