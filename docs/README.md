@@ -77,7 +77,9 @@ Analyse der Minecraft-26.3-Entwicklungsumgebung in `research/` als Grundlage fü
 | [67-m17-controller-architektur.md](67-m17-controller-architektur.md) | **M17:** Controller-Architektur (input4j 1.4.0 via FFM), ControllerManager, Input4jInputSource, Bindings, InputManager-Integration |
 | [68-m17-eingabebelegung-und-gui.md](68-m17-eingabebelegung-und-gui.md) | M17: Serialisierungsformat, virtuelle Button-Codes, Menü-Navigation mit Auto-Repeat, Einstellungsseite |
 | [69-m17-controller-tests.md](69-m17-controller-tests.md) | M17: Automatisierte Tests (synthetisch), Checkliste für manuellen Hardwaretest, Freigabe-Kriterien |
-| [70-m17-zwischenbericht.md](70-m17-zwischenbericht.md) | **M17 Zwischenbericht** (2026-11-28): alle automatisierten Tests grün; Merge wartet auf Echthardware-Abnahme |
+| [69-m17-hardware-test-anleitung.md](69-m17-hardware-test-anleitung.md) | **M17:** Schritt-für-Schritt-Anleitung für manuelle Hardware-Controller-Abnahme (17 Schritte, Diagnosebericht-Format) |
+| [70-m17-zwischenbericht.md](70-m17-zwischenbericht.md) | **M17 Abschlussbericht** (2026-11-29): 612 Tests grün, Merge-Sperre bis Echthardware-Abnahme |
+| [70-coverage-matrix.md](70-coverage-matrix.md) | **M17:** Testabdeckungsmatrix für alle 40 Simulationsschritte (4 Ebenen: Synth/Input/GUI/Server) |
 
 **Lesepfad für den späteren eigenen Client:** 01 → 02 (Hauptschleife) → 04 (Eingaben) → 05 + 08 (Verbindung) → 07 (IDs) → 03 (Rendering).
 
