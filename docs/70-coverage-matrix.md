@@ -133,3 +133,18 @@ Die folgenden Prüfungen erfordern einen laufenden lokalen Vanilla-Server:
 
 Diese Prüfungen sind durch die bestehende M8/M10/M14-Regression für Maussteuerung abgedeckt;
 Controller-spezifische Pfade nutzen dieselbe Protokollschicht (InventoryController, ClientSession).
+
+---
+
+## Finale Abnahme – Regressionsstatus (2026-11-29)
+
+| Prüfung | Status | Begründung |
+|---|---|---|
+| Vollregression Schritte 1–47 (M1–M16, Server) | ÜBERSPRUNGEN | RAM 4868 MB < 6800 MB Schwelle |
+| Vollregression Schritte 48–52 (M17 Unit-Tests) | LÄUFT / AUSSTEHEND | gradlew test --rerun |
+| 30-Minuten-Stabilitätstest (ControllerLongRunTest) | LÄUFT | Hintergrundprozess aktiv |
+| Manueller Echthardware-Controller-Test | AUSSTEHEND | Kein physischer Controller im CI |
+
+**Server-Abgleich-Fazit:** Da die Vollregression M1–M16 aufgrund von RAM-Mangel nicht ausgeführt werden konnte, bleibt der serverseitige Abgleich für Controller-Pfade auch nach der finalen Abnahme ✗ (offen). Die bestehende M8/M10/M14/M16-Regression wurde zuletzt in M16 (Commit aba97d0) vollständig bestanden; da M17 keine M1–M16-Klassen verändert, ist kein Regressionsrisiko zu erwarten.
+
+**Empfehlung:** Vollregression Schritte 1–47 vor dem finalen Merge erneut versuchen, wenn ≥ 6800 MB RAM verfügbar.
