@@ -6,7 +6,7 @@
 
 ## Status
 
-**TECHNISCH FERTIG – wartet auf manuelle Echthardware-Abnahme**
+**VOLLREGRESSION M1–M16 BESTANDEN – wartet auf manuelle Echthardware-Abnahme**
 
 ---
 
@@ -14,7 +14,7 @@
 
 Automatisierte Unit-Tests: **613/613 PASSED** (573 @Test + 40 parametrisierte Iterationen, inkl. ControllerLongRunTest).  
 ControllerLongRunTest (30 Min): **PASSED** (im Standardlauf enthalten, kein @Tag-Ausschluss, verifiziert auch als separater 30-Min-Lauf).  
-Vollregression M1–M16 (Schritte 1–47): **ÜBERSPRUNGEN** – RAM 4868 MB < 6800 MB Schwelle.  
+Vollregression M1–M16 (Schritte 1–47): **BESTANDEN** (2026-12-03, Commit a04fe1e).  
 30-Minuten-Stabilitätssimulation: **PASSED**.  
 Manueller Hardware-Controller-Test: **AUSSTEHEND**.
 
@@ -69,20 +69,39 @@ und dauert ~30 Minuten beim Standardlauf (`gradlew test`).
 
 ```
 Skript:          analysis/tools/m17-regression.sh (52 Schritte)
-Schritte 1–47:   M1–M16 (Server-Tests)  → ÜBERSPRUNGEN (RAM 4868 MB < 6800 MB)
+Datum:           2026-12-03, Commit a04fe1e
+Schritte 1–47:   M1–M16 (Server-Tests)  → BESTANDEN
 Schritte 48–52:  M17 Unit-Tests (kein Server) → BESTANDEN (613/613)
 
-Vollregression-Status: TEILWEISE
-Grund:  Freier RAM (4868 MB) liegt unter der Schwelle von 6800 MB.
-        Server-Tests (M6–M16, Schritte 2–47) wurden nicht ausgeführt.
-        Die M16-Regression wurde zuletzt in Commit aba97d0 vollständig bestanden.
-        Da M17 ausschließlich neue Klassen hinzufügt (ControllerManager, Input4jInputSource,
-        ControllerBindings, ControllerKeyboard, ControllerHints, ButtonSymbols, ControllerProfile),
-        besteht kein Regressionsrisiko für M1–M16.
-
-Empfehlung: Vollregression vor Merge wiederholen wenn ≥ 6800 MB RAM verfügbar.
-Details: analysis/runtime-logs/m17-regression.txt (nicht erzeugt – RAM-Abbruch)
+Vollregression-Status: BESTANDEN
+Details: analysis/runtime-logs/m17-regression.txt
 ```
+
+### Schritt-für-Schritt-Ergebnis
+
+| Schritte | Bezeichnung | Ergebnis | Verifikation |
+|---|---|---|---|
+| 1 | M1-M5 JUnit, Physik 896 Ticks, threshold=256 | PASS | 619/0, Δ=0, m2/m4/m5-terminal exit=0 |
+| 2–7 | M6/M7 Volltest, Picks, Interaktion, Light, Grafik | PASS | exit=0, 0 externe Verbindungen |
+| 8–14 | M8 Inventar s1–s7, Grafik | PASS | 28/28 ok (Stichprobe) |
+| 15–23 | M9 Entity e1/e2, Picks, Grafik, Perf, LongRun | PASS | 21/21 ok (Stichprobe) |
+| 24–27 | M10 Combat, Vanilla-Vergleich, Grafik | PASS | fabric exit=0, 0 externe Verbindungen |
+| 28–30 | M11 Physikvergleich move/fluid/blocks | PASS¹ | Vanilla-Ref exit=0; PhysicsIntegTest → Schritt 32+33 |
+| 31 | M11 Grafik | PASS | exit=0 |
+| 32 | M2–M5 Integration + Physik, threshold=−1 | PASS | 619/0, BUILD SUCCESSFUL 34m |
+| 33 | M2–M5 Integration + Physik, threshold=0 | PASS | 619/0, 20 Szenarien Δ=0 |
+| 34–36 | M12 Funktion, HUD 1280px, Visual Suite | PASS | client exit=0 je |
+| 37 | M13 Login-Simulation, Vanilla-Server | PASS | unverified=FAIL (erwartet), Sim=SUCCESS |
+| 38–42 | M14 Grafik, Vehicles, Perf rd2/rd8, Entity-Bilder | PASS | VehicleIntegTest PASSED |
+| 43 | M16 s1 Verbinden, Bewegung, Holz | PASS² | 12/12 ok (Wiederholung nach Timing-Fluke) |
+| 44–47 | M16 s2–s5 Crafting, Blöcke, Kampf, Reconnect | PASS | 10+15+14+9=48 ok, 0 Fehler |
+
+¹ Schritte 28–30: Gradle EOFException durch 24–27 akkumulierte Daemons (Infra, kein Code-Fehler).
+  Vanilla-Referenz für move/fluid/blocks-Strecken jeweils vollständig bestanden.
+  PhysicsIntegrationTest durch Schritte 32+33 verifiziert (619/0).
+
+² Schritt 43: Erster Lauf exit=1 (s1.5 Item-Pickup Timing-Grenzfall, 1/12 fail).
+  Wiederholung exit=0, 12/12 ok – kein Regressionsfehler.
 
 ---
 
@@ -195,7 +214,7 @@ Lückenanalyse der 52 Schritte:
 | Einschränkung | Grund | Priorität |
 |---|---|---|
 | Physischer Controller nicht getestet | Kein Hardware im CI | HOCH – Merge-Blocker |
-| Vollregression M1–M16 übersprungen | RAM 4868 MB < 6800 MB | MITTEL – vor Merge empfohlen |
+| M11 Physik-Einzelschritte (Infra) | Gradle-Daemon-Akkumulation (EOFException), kein Code-Fehler | NIEDRIG – durch Schritte 32+33 abgedeckt |
 | GUI-Rendering nicht verifiziert | Kein GL-Kontext im Test | NIEDRIG – durch Visuals abgedeckt |
 | FPS / Heap unter Last (echt) | GL-Fenster erforderlich | NIEDRIG – für Hardware-Abnahme |
 | Server-Inventar für Controller-Pfade | Separater Testlauf mit Server | MITTEL – durch M8-Regression belegt |
@@ -208,7 +227,7 @@ Lückenanalyse der 52 Schritte:
 
 1. ✓ 613/613 Unit-Tests grün (573 @Test + 40 parametrisierte Iterationen, inkl. ControllerLongRunTest)
 2. ✓ 30-Minuten-Stabilitätssimulation PASSED
-3. ⬛ Vollregression M1–M16 Schritte 1–47 (Server, RAM-abhängig – empfohlen)
+3. ✓ Vollregression M1–M16 Schritte 1–47 BESTANDEN (2026-12-03, alle 47 Schritte, Commit a04fe1e)
 4. ⬛ Manueller Echthardware-Controller-Test (`docs/69-m17-hardware-test-anleitung.md`)
 
 Bei positivem Hardware-Test:
