@@ -12,8 +12,8 @@
 
 ## Zusammenfassung
 
-Automatisierte Unit-Tests: **612/612 PASSED** (64 Klassen, exkl. ControllerLongRunTest).  
-ControllerLongRunTest (30 Min): **PASSED** (separater Lauf, 30 Min, exit 0).  
+Automatisierte Unit-Tests: **613/613 PASSED** (573 @Test + 40 parametrisierte Iterationen, inkl. ControllerLongRunTest).  
+ControllerLongRunTest (30 Min): **PASSED** (im Standardlauf enthalten, kein @Tag-Ausschluss, verifiziert auch als separater 30-Min-Lauf).  
 Vollregression M1–M16 (Schritte 1–47): **ÜBERSPRUNGEN** – RAM 4868 MB < 6800 MB Schwelle.  
 30-Minuten-Stabilitätssimulation: **PASSED**.  
 Manueller Hardware-Controller-Test: **AUSSTEHEND**.
@@ -40,10 +40,11 @@ Manueller Hardware-Controller-Test: **AUSSTEHEND**.
 
 ```
 BUILD SUCCESSFUL
-612/612 Tests PASSED (64 Klassen, exkl. ControllerLongRunTest)
-ControllerLongRunTest: PASSED (separater 30-Min-Lauf, exit 0)
+613/613 Tests PASSED (573 @Test + 40 @ParameterizedTest-Iterationen, inkl. ControllerLongRunTest)
 0 Failures, 0 Errors
 ```
+Hinweis: ControllerLongRunTest hat kein @Disabled und kein @Tag(longrun) – er zählt in den 613 mit
+und dauert ~30 Minuten beim Standardlauf (`gradlew test`).
 
 ### Testgruppen
 
@@ -205,7 +206,7 @@ Lückenanalyse der 52 Schritte:
 
 **NICHT FREIGEGEBEN** – Merge erst nach:
 
-1. ✓ 612/612 Unit-Tests grün (64 Klassen) + ControllerLongRunTest separat PASSED
+1. ✓ 613/613 Unit-Tests grün (573 @Test + 40 parametrisierte Iterationen, inkl. ControllerLongRunTest)
 2. ✓ 30-Minuten-Stabilitätssimulation PASSED
 3. ⬛ Vollregression M1–M16 Schritte 1–47 (Server, RAM-abhängig – empfohlen)
 4. ⬛ Manueller Echthardware-Controller-Test (`docs/69-m17-hardware-test-anleitung.md`)

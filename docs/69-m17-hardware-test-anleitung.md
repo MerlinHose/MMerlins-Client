@@ -11,7 +11,7 @@
 
 **Option A – Aus der Distribution:**
 ```
-build\merlin-dist\MerlinClient\bin\merlin.bat
+build\merlin-dist\MerlinClient\bin\merlin.cmd
 ```
 
 **Option B – Aus IntelliJ:**
