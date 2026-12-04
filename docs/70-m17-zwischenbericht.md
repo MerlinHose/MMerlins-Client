@@ -86,7 +86,7 @@ Details: analysis/runtime-logs/m17-regression.txt
 | 8–14 | M8 Inventar s1–s7, Grafik | PASS | 28/28 ok (Stichprobe) |
 | 15–23 | M9 Entity e1/e2, Picks, Grafik, Perf, LongRun | PASS | 21/21 ok (Stichprobe) |
 | 24–27 | M10 Combat, Vanilla-Vergleich, Grafik | PASS | fabric exit=0, 0 externe Verbindungen |
-| 28–30 | M11 Physikvergleich move/fluid/blocks | PASS¹ | Vanilla-Ref exit=0; PhysicsIntegTest → Schritt 32+33 |
+| 28–30 | M11 Physikvergleich move/fluid/blocks | PASS | move: 22 Sz./1210 T., fluid: 21 Sz./2305 T., blocks: 22 Sz./1863 T., je Δ=0, BUILD SUCCESSFUL |
 | 31 | M11 Grafik | PASS | exit=0 |
 | 32 | M2–M5 Integration + Physik, threshold=−1 | PASS | 619/0, BUILD SUCCESSFUL 34m |
 | 33 | M2–M5 Integration + Physik, threshold=0 | PASS | 619/0, 20 Szenarien Δ=0 |
@@ -96,12 +96,11 @@ Details: analysis/runtime-logs/m17-regression.txt
 | 43 | M16 s1 Verbinden, Bewegung, Holz | PASS² | 12/12 ok (Wiederholung nach Timing-Fluke) |
 | 44–47 | M16 s2–s5 Crafting, Blöcke, Kampf, Reconnect | PASS | 10+15+14+9=48 ok, 0 Fehler |
 
-¹ Schritte 28–30: Gradle EOFException durch 24–27 akkumulierte Daemons (Infra, kein Code-Fehler).
-  Vanilla-Referenz für move/fluid/blocks-Strecken jeweils vollständig bestanden.
-  PhysicsIntegrationTest durch Schritte 32+33 verifiziert (619/0).
-
-² Schritt 43: Erster Lauf exit=1 (s1.5 Item-Pickup Timing-Grenzfall, 1/12 fail).
+¹ Schritt 43: Erster Lauf exit=1 (s1.5 Item-Pickup Timing-Grenzfall, 1/12 fail).
   Wiederholung exit=0, 12/12 ok – kein Regressionsfehler.
+
+Schritte 28–30 wurden am 2026-12-04 auf Commit a98de82 wiederholt (nach Bereinigung der
+akkumulierten Gradle-Daemon-Registry). Alle drei BUILD SUCCESSFUL, PhysicsIntegrationTest PASSED.
 
 ---
 
