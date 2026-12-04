@@ -14,8 +14,8 @@ class AdapterRegistryTest {
     }
 
     @Test
-    void v776IsNotYetSupported() {
-        assertFalse(AdapterRegistry.isSupported(776));
+    void v776IsSupported() {
+        assertTrue(AdapterRegistry.isSupported(776));
     }
 
     @Test
@@ -35,8 +35,8 @@ class AdapterRegistryTest {
 
     @Test
     void forProtocolUnknownReturnsEmpty() {
-        assertTrue(AdapterRegistry.forProtocol(776).isEmpty());
         assertTrue(AdapterRegistry.forProtocol(0).isEmpty());
+        assertTrue(AdapterRegistry.forProtocol(764).isEmpty());
     }
 
     @Test
@@ -47,11 +47,34 @@ class AdapterRegistryTest {
 
     @Test
     void forProtocolOrThrowUnknownThrows() {
-        assertThrows(UnsupportedOperationException.class, () -> AdapterRegistry.forProtocolOrThrow(776));
+        assertThrows(UnsupportedOperationException.class, () -> AdapterRegistry.forProtocolOrThrow(764));
     }
 
     @Test
-    void allContainsV777() {
+    void v776AdapterHasCorrectVersion() {
+        ProtocolAdapter adapter = AdapterRegistry.forProtocolOrThrow(776);
+        assertEquals(ProtocolVersion.V776, adapter.version());
+        assertEquals(776, adapter.version().number());
+        assertNotNull(adapter.packetRegistry());
+    }
+
+    @Test
+    void v776PacketRegistryHas256Packets() {
+        ProtocolAdapter adapter = AdapterRegistry.forProtocolOrThrow(776);
+        assertEquals(256, adapter.packetRegistry().size());
+    }
+
+    @Test
+    void v776AndV777RegistriesAreDifferent() {
+        assertNotSame(
+            AdapterRegistry.forProtocolOrThrow(776).packetRegistry(),
+            AdapterRegistry.forProtocolOrThrow(777).packetRegistry()
+        );
+    }
+
+    @Test
+    void allContainsV776AndV777() {
+        assertTrue(AdapterRegistry.all().containsKey(776));
         assertTrue(AdapterRegistry.all().containsKey(777));
     }
 

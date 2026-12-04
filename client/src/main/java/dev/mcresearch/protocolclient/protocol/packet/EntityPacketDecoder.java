@@ -26,6 +26,11 @@ final class EntityPacketDecoder {
 
 	/** Liefert das Paket oder {@code null}, wenn {@code name} kein Entity-Paket ist. */
 	static Clientbound decode(final String name, final PacketReader r) throws ProtocolException {
+		return decode(name, r, dev.mcresearch.protocolclient.protocol.PacketRegistry.PROTOCOL_VERSION);
+	}
+
+	/** Liefert das Paket oder {@code null}, wenn {@code name} kein Entity-Paket ist (protokollabhängig). */
+	static Clientbound decode(final String name, final PacketReader r, final int protocol) throws ProtocolException {
 		return switch (name) {
 			case "minecraft:add_entity" -> addEntity(r);
 			case "minecraft:remove_entities" -> {
@@ -36,16 +41,20 @@ final class EntityPacketDecoder {
 				}
 				yield new Clientbound.RemoveEntities(ids);
 			}
-			case "minecraft:move_entity_pos" -> move(r, true, false);
-			case "minecraft:move_entity_pos_rot" -> move(r, true, true);
+			// VecDelta-Stepped-Format wurde in 777 eingeführt; in 776 klassisches Short-Format
+			// In 776 ist die Feldreihenfolge bei move_entity_rot anders (yRot/xRot vor onGround)
+			case "minecraft:move_entity_pos" -> protocol >= 777 ? move(r, true, false) : null;
+			case "minecraft:move_entity_pos_rot" -> protocol >= 777 ? move(r, true, true) : null;
 			case "minecraft:move_entity_rot" -> {
+				if (protocol < 777) yield null;
 				int id = r.readVarInt();
 				boolean onGround = r.readBoolean();
 				float yRot = angle(r.readByte());
 				float xRot = angle(r.readByte());
 				yield new Clientbound.MoveEntity(id, false, true, false, List.of(), yRot, xRot, onGround);
 			}
-			case "minecraft:entity_position_sync" -> positionSync(r);
+			// PositionPath-Format wurde in 777 eingeführt; in 776 anderes Format
+		case "minecraft:entity_position_sync" -> protocol >= 777 ? positionSync(r) : null;
 			case "minecraft:teleport_entity" -> {
 				int id = r.readVarInt();
 				double x = finite(r.readDouble());

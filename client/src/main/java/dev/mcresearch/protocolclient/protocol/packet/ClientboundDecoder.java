@@ -31,8 +31,13 @@ public final class ClientboundDecoder {
 	}
 
 	public static Clientbound decode(final RawPacket raw) throws ProtocolException {
+		return decode(raw, dev.mcresearch.protocolclient.protocol.PacketRegistry.PROTOCOL_VERSION);
+	}
+
+	/** Dekodiert unter Berücksichtigung der Protokollversion (MVS). */
+	public static Clientbound decode(final RawPacket raw, final int protocol) throws ProtocolException {
 		PacketReader r = new PacketReader(raw.body());
-		Clientbound packet = decode(raw.state(), raw.name(), r, raw.size());
+		Clientbound packet = decode(raw.state(), raw.name(), r, raw.size(), protocol);
 		// Skipped: nicht dekodiert; alle anderen Pakete – auch level_chunk_with_light – müssen vollständig verbraucht sein
 		// M9: teilweise dekodierte Entity-Daten (nicht umgesetzter Serialisierer) enden kontrolliert vor dem Paketende
 		boolean partial = packet instanceof Clientbound.SetEntityData d && d.unsupported() != null
@@ -43,7 +48,7 @@ public final class ClientboundDecoder {
 		return packet;
 	}
 
-	private static Clientbound decode(final ProtocolState state, final String name, final PacketReader r, final int size) throws ProtocolException {
+	private static Clientbound decode(final ProtocolState state, final String name, final PacketReader r, final int size, final int protocol) throws ProtocolException {
 		return switch (state) {
 			case STATUS -> switch (name) {
 				case "minecraft:status_response" -> statusResponse(r.readString(32767));
@@ -102,7 +107,7 @@ public final class ClientboundDecoder {
 				case "minecraft:disconnect" -> new Clientbound.Disconnect(nbtText(r));
 				case "minecraft:keep_alive" -> new Clientbound.KeepAlive(r.readLong());
 				case "minecraft:ping" -> new Clientbound.Ping(r.readInt());
-				case "minecraft:login" -> playLogin(r);
+				case "minecraft:login" -> playLogin(r, protocol);
 				case "minecraft:player_position" -> playerPosition(r);
 				case "minecraft:move_vehicle" -> new Clientbound.MoveVehicle(r.readDouble(), r.readDouble(), r.readDouble(), r.readFloat(), r.readFloat()); // M14
 				case "minecraft:start_configuration" -> new Clientbound.StartConfiguration();
@@ -116,13 +121,15 @@ public final class ClientboundDecoder {
 					}
 					yield new Clientbound.PlayerRotation(yRot, relY, xRot, relX);
 				}
-				case "minecraft:level_chunk_with_light" -> levelChunk(r, size);
+				// In 776 unterscheidet sich das Chunk-Format (z.B. Lichtdaten); Dekodierung für 777+ reserviert
+			case "minecraft:level_chunk_with_light" -> protocol >= 777 ? levelChunk(r, size) : new Clientbound.Skipped(name, size);
 				case "minecraft:block_update" -> {
 					long pos = r.readLong();
 					yield new Clientbound.BlockUpdate(Positions.blockX(pos), Positions.blockY(pos), Positions.blockZ(pos), r.readNonNegativeVarInt("block state id"));
 				}
 				case "minecraft:section_blocks_update" -> sectionBlocksUpdate(r);
-				case "minecraft:light_update" -> new Clientbound.LightUpdate(r.readVarInt(), r.readVarInt(), lightData(r));
+				// In 776 unterscheidet sich das Light-Format; Dekodierung für 777+ reserviert
+			case "minecraft:light_update" -> protocol >= 777 ? new Clientbound.LightUpdate(r.readVarInt(), r.readVarInt(), lightData(r)) : new Clientbound.Skipped(name, size);
 				case "minecraft:block_entity_data" -> {
 					long pos = r.readLong();
 					int type = r.readNonNegativeVarInt("block entity type");
@@ -171,7 +178,7 @@ public final class ClientboundDecoder {
 					yield new Clientbound.ForgetChunk((int) packed, (int) (packed >>> 32));
 				}
 				default -> {
-					Clientbound entity = EntityPacketDecoder.decode(name, r);
+					Clientbound entity = EntityPacketDecoder.decode(name, r, protocol);
 					if (entity == null) {
 						entity = SurvivalPacketDecoder.decode(name, r); // M10
 					}
@@ -355,7 +362,7 @@ public final class ClientboundDecoder {
 		return new Clientbound.Respawn(dimensionType, dimension, gameType, dataToKeep, seed);
 	}
 
-	private static Clientbound playLogin(final PacketReader r) throws ProtocolException {
+	private static Clientbound playLogin(final PacketReader r, final int protocol) throws ProtocolException {
 		int entityId = r.readInt();
 		boolean hardcore = r.readBoolean();
 		int levelCount = r.readCount(MAX_LEVELS, 2, "levels");
@@ -373,8 +380,15 @@ public final class ClientboundDecoder {
 		String dimension = r.readIdentifier();
 		long seed = r.readLong();
 		int gameType = gameType(r.readVarInt());
-		int previousRaw = r.readVarInt(); // OptionalVarInt: 0 = leer, sonst id + 1
-		int previous = previousRaw == 0 ? -1 : gameType(previousRaw - 1);
+		// previousGameType: in 777+ OptionalVarInt (0=keine, 1-4=Modus+1); in 776 signed byte (-1=keine, 0-3=Modus)
+		int previous;
+		if (protocol >= 777) {
+			int previousRaw = r.readVarInt();
+			previous = previousRaw == 0 ? -1 : gameType(previousRaw - 1);
+		} else {
+			int prevByte = r.readByte();
+			previous = prevByte < 0 ? -1 : gameType(prevByte);
+		}
 		boolean isDebug = r.readBoolean();
 		boolean isFlat = r.readBoolean();
 		String deathDimension = null;
@@ -451,7 +465,7 @@ public final class ClientboundDecoder {
 		}
 	}
 
-	private static int gameType(final int id) throws ProtocolException {
+	static int gameType(final int id) throws ProtocolException {
 		if (id < 0 || id > 3) {
 			throw new ProtocolException("Invalid game type " + id);
 		}

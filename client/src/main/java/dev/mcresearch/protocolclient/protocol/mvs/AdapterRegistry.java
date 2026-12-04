@@ -18,8 +18,8 @@ public final class AdapterRegistry {
 
     static {
         Map<Integer, ProtocolAdapter> m = new LinkedHashMap<>();
+        register(m, new ProtocolAdapterV776());
         register(m, new ProtocolAdapterV777());
-        // V776 folgt nach Bereitstellung von packets-776.txt (Datengenerator Minecraft 26.2)
         ADAPTERS = Collections.unmodifiableMap(m);
     }
 

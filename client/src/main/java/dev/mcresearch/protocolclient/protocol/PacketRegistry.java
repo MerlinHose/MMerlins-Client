@@ -31,6 +31,18 @@ public final class PacketRegistry {
 		return INSTANCE;
 	}
 
+	/** Lädt eine Paket-Registry aus einer beliebigen Classpath-Ressource. */
+	public static PacketRegistry loadFrom(final String resource) {
+		try (InputStream in = PacketRegistry.class.getResourceAsStream(resource)) {
+			if (in == null) {
+				throw new IllegalStateException("Missing resource " + resource);
+			}
+			return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
 	private static PacketRegistry load() {
 		try (InputStream in = PacketRegistry.class.getResourceAsStream(RESOURCE)) {
 			if (in == null) {
@@ -42,7 +54,10 @@ public final class PacketRegistry {
 		}
 	}
 
-	static PacketRegistry parse(final String text) {
+	static PacketRegistry parse(String text) {
+		if (!text.isEmpty() && text.charAt(0) == '﻿') {
+			text = text.substring(1);
+		}
 		PacketRegistry registry = new PacketRegistry();
 		try (BufferedReader reader = new BufferedReader(new InputStreamReader(
 			new java.io.ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8))) {

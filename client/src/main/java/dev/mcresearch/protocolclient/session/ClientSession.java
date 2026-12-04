@@ -67,6 +67,8 @@ public final class ClientSession {
 	private final Object lock = new Object();
 
 	private volatile ProtocolState state = ProtocolState.HANDSHAKE;
+	/** M18 MVS: Protokollversion des laufenden run()-Aufrufs; für protokollabhängige Serverbound-Pakete. */
+	private volatile int runProtocol = dev.mcresearch.protocolclient.protocol.PacketRegistry.PROTOCOL_VERSION;
 	private volatile boolean playLoginReceived;
 	private volatile boolean stopRequested;
 	private volatile String stopReason;
@@ -179,7 +181,12 @@ public final class ClientSession {
 
 	/** Handshake (Intent LOGIN) und {@code hello} senden. */
 	public void start() throws IOException {
-		send(new Serverbound.Intention(this.config.host(), this.config.port(), Serverbound.Intention.LOGIN));
+		start(dev.mcresearch.protocolclient.protocol.PacketRegistry.PROTOCOL_VERSION);
+	}
+
+	/** Handshake mit expliziter Zielprotokollversion (MVS). */
+	public void start(final int targetProtocol) throws IOException {
+		send(new Serverbound.Intention(this.config.host(), this.config.port(), Serverbound.Intention.LOGIN, targetProtocol));
 		transition(ProtocolState.LOGIN);
 		// Vanilla: ServerboundHelloPacket(user.getName(), user.getProfileId())
 		send(new Serverbound.Hello(this.identity.name(), this.identity.profileId()));
@@ -236,6 +243,12 @@ public final class ClientSession {
 
 	/** Vollständiger Lauf: start, Paketschleife, Tick-Thread, Auswertung. */
 	public Result run() {
+		return run(dev.mcresearch.protocolclient.protocol.PacketRegistry.PROTOCOL_VERSION);
+	}
+
+	/** Vollständiger Lauf mit expliziter Zielprotokollversion (MVS). */
+	public Result run(final int targetProtocol) {
+		this.runProtocol = targetProtocol;
 		ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(r -> {
 			Thread t = new Thread(r, "client-tick");
 			t.setDaemon(true);
@@ -243,11 +256,11 @@ public final class ClientSession {
 		});
 		Throwable error = null;
 		try {
-			start();
+			start(targetProtocol);
 			ticker.scheduleAtFixedRate(this::tickSafely, 50, 50, TimeUnit.MILLISECONDS);
 			while (true) {
 				RawPacket raw = this.channel.receive();
-				Clientbound packet = ClientboundDecoder.decode(raw);
+				Clientbound packet = ClientboundDecoder.decode(raw, targetProtocol);
 				this.stats.received(raw.name());
 				countBundleMember(packet);
 				handle(packet);
@@ -1092,7 +1105,9 @@ public final class ClientSession {
 			// Unter der Tick-Sperre: kein Bewegungspaket zwischen Übernahme der Serverposition und der Bestätigung
 			boolean correction = this.movement.ready();
 			this.player.apply(p);
-			send(new Serverbound.AcceptTeleportation(p.teleportId(), this.player.x(), this.player.y(), this.player.z(), this.player.yRot(), this.player.xRot()));
+			// In 776 enthält accept_teleportation nur die VarInt-ID; ab 777 zusätzlich Position
+			boolean sendPos = this.runProtocol >= 777;
+			send(new Serverbound.AcceptTeleportation(p.teleportId(), this.player.x(), this.player.y(), this.player.z(), this.player.yRot(), this.player.xRot(), sendPos));
 			this.stats.teleportsAccepted.incrementAndGet();
 			this.movement.onServerPosition(correction);
 			LOG.log(Level.INFO, (correction ? "Server position correction " : "Teleport ") + p.teleportId() + " accepted at " + this.player);

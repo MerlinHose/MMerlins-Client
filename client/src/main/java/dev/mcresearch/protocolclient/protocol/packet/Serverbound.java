@@ -343,9 +343,14 @@ public final class Serverbound {
 
 	// ----- Play -----
 
-	public record AcceptTeleportation(int teleportId, double x, double y, double z, float yRot, float xRot) implements ServerboundPacket {
+	public record AcceptTeleportation(int teleportId, double x, double y, double z, float yRot, float xRot, boolean sendPosition) implements ServerboundPacket {
+		/** 777+: mit Position. */
+		public AcceptTeleportation(final int teleportId, final double x, final double y, final double z, final float yRot, final float xRot) {
+			this(teleportId, x, y, z, yRot, xRot, true);
+		}
+
 		public AcceptTeleportation {
-			if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Float.isFinite(yRot) || !Float.isFinite(xRot)) {
+			if (sendPosition && (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Float.isFinite(yRot) || !Float.isFinite(xRot))) {
 				throw new IllegalArgumentException("Non-finite teleport values");
 			}
 		}
@@ -362,7 +367,10 @@ public final class Serverbound {
 
 		@Override
 		public void write(final PacketWriter out) {
-			out.writeVarInt(this.teleportId).writeDouble(this.x).writeDouble(this.y).writeDouble(this.z).writeFloat(this.yRot).writeFloat(this.xRot);
+			out.writeVarInt(this.teleportId);
+			if (this.sendPosition) {
+				out.writeDouble(this.x).writeDouble(this.y).writeDouble(this.z).writeFloat(this.yRot).writeFloat(this.xRot);
+			}
 		}
 	}
 

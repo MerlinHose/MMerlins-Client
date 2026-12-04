@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-04
+## Stand: 2026-12-04 (aktualisiert: Phase 6 abgeschlossen)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -31,43 +31,36 @@ Legende:
 | 773 | 1.21.9–1.21.10 | — | Nicht untersucht |
 | 774 | 1.21.11 | — | Nicht untersucht |
 | 775 | 26.1.x | — | Nicht untersucht |
-| 776 | 26.2 | ProtocolAdapterV776 (geplant) | Nicht untersucht |
+| **776** | **26.2** | **ProtocolAdapterV776** | **Login funktioniert (Phase 6 bestanden, 2026-12-04)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden** |
 
 ---
 
-## Nächster Schritt: Protokoll 776 (Minecraft 26.2)
+## Protokoll 776 (Minecraft 26.2) – Abgeschlossen (Phase 6, 2026-12-04)
 
-Die Implementierung des ersten Adapters für eine ältere Version beginnt mit 26.2 (Protokoll 776),
-da es dem nativen 26.3 am nächsten liegt.
+Paket-ID-Tabelle (`packets-776.txt`) erzeugt aus dem Datengenerator von Minecraft 26.2.
+Adapter `ProtocolAdapterV776` implementiert und gegen lokalen 26.2-Server getestet (Port 25566).
 
-### Voraussetzung: Paket-ID-Tabelle
+### Phase 6 – Testergebnisse
 
-Für `packets-776.txt` muss der Datengenerator von Minecraft 26.2 ausgeführt werden:
+| Test | Beschreibung | Ergebnis |
+|---|---|---|
+| Test A1 | Status-Ping: Protokoll 776 erkannt | BESTANDEN |
+| Test A2 | ServerVersionDetector: V776-Adapter ausgewählt | BESTANDEN |
+| Test B | Login: Handshake bis PLAY-Zustand | BESTANDEN |
 
-```bash
-# 26.2 Server-JAR herunterladen (Mojang Launcher oder minecraft.wiki/w/Java_Edition_26.2)
-# Platzieren unter: server/versions/26.2/server-26.2.jar
-java -DbundledReactions=false -cp server/versions/26.2/server-26.2.jar \
-  net.minecraft.data.Main --reports --output analysis/runtime-logs/reports-26.2/
+### Entdeckte Protokollunterschiede 776 → 777
 
-# Ergebnis: analysis/runtime-logs/reports-26.2/reports/packets.json
-# Daraus: client/src/main/resources/protocol/packets-776.txt erstellen
-```
+Vollständige Dokumentation der Unterschiede: docs/73.
 
-Das Format entspricht dem bestehenden `packets-777.txt`:
-```
-# Paket-IDs Minecraft 26.2 / Protokoll 776
-# Format: state direction id name
-handshake serverbound 0 minecraft:intention
-...
-```
-
-### Bekannte Unterschiede 776 → 777 (noch zu verifizieren)
-
-Zwischenversion zwischen zwei regulären Releases; der Umfang der Paket-ID-Änderungen
-ist erst nach dem Datengenerator-Lauf bekannt. Erfahrungsgemäß sind die Unterschiede
-zwischen aufeinanderfolgenden Releases gering (neue Pakete am Ende, verschobene IDs).
+| Paket | Unterschied |
+|---|---|
+| `play:login` (`previousGameType`) | 776: signed byte; 777: OptionalVarInt |
+| `play:level_chunk_with_light` | 776: 12331 Byte mehr (andere Lichtdaten) |
+| `play:light_update` | 776: anderes Format (4107 Byte Differenz) |
+| `play:move_entity_pos/pos_rot` | 776: Short-Delta; 777: VecDelta mit Schritten |
+| `play:entity_position_sync` | 776: anderes PositionPath-Format |
+| `play:accept_teleportation` (serverbound) | 776: nur VarInt-ID; 777: ID + Position (32 Byte) |
 
 ---
 
@@ -78,7 +71,7 @@ Die `ServerVersionDetector`-Klasse liefert für jeden lokalen Testserver:
 | Protokoll | Versionsname (Server) | Ping | Bekannte Version | Adapter | Kompatibilität |
 |---|---|---|---|---|---|
 | 777 | 26.3 | < 5 ms | V777 (26.3) | ProtocolAdapterV777 | Unterstützt |
-| 776 | 26.2 | < 5 ms | V776 (26.2) | — | Bekannte Version, Adapter fehlt |
+| 776 | 26.2 | < 5 ms | V776 (26.2) | ProtocolAdapterV776 | Unterstützt |
 | 764 | 1.20.2 | < 5 ms | V764 (1.20.2) | — | Bekannte Version, Adapter fehlt |
 
 ---

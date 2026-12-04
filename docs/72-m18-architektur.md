@@ -51,7 +51,11 @@ Methoden ergänzen.
 ### ProtocolAdapterV777
 
 Native 26.3-Implementierung: delegiert `packetRegistry()` an `PacketRegistry.get()`.
-Dies ist der einzige registrierte Adapter beim Start von M18.
+
+### ProtocolAdapterV776
+
+26.2-Implementierung: `static final PacketRegistry` initialisiert via `PacketRegistry.loadFrom("/protocol/packets-776.txt")`
+(bei Klassen-Load durch `AdapterRegistry`). Die Tabelle enthält 256 Paket-Zuordnungen für Protokoll 776.
 
 ### AdapterRegistry
 
@@ -59,10 +63,10 @@ Statische Tabelle registrierter Adapter, initialisiert beim Laden der Klasse.
 
 ```java
 AdapterRegistry.isSupported(777)             // true
-AdapterRegistry.isSupported(776)             // false (noch nicht implementiert)
+AdapterRegistry.isSupported(776)             // true
 AdapterRegistry.forProtocol(777)             // Optional[ProtocolAdapterV777]
-AdapterRegistry.forProtocolOrThrow(777)      // ProtocolAdapterV777
-AdapterRegistry.all()                        // {777 → V777}
+AdapterRegistry.forProtocolOrThrow(776)      // ProtocolAdapterV776
+AdapterRegistry.all()                        // {777 → V777, 776 → V776}
 ```
 
 Neue Adapter werden hier eingetragen, sobald `packets-{n}.txt` verfügbar ist.
@@ -143,13 +147,43 @@ Die KNOWN-Liste enthält jetzt alle 14 Protokollnummern von 764 bis 777.
 
 ---
 
-## Grundsatz: Keine Versionsabfragen im Kernclient
+## Protokollbedingte Dekodierung (Phase 6, 2026-12-04)
 
-Der Kernclient enthält kein `if (version == 764)`.
-Versionsunterschiede werden ausschließlich durch:
-1. Die versionsabhängige `PacketRegistry` (Paket-ID-Übersetzung)
-2. Zukünftige `ProtocolAdapter`-Methoden (Paket-Inhalt-Übersetzung)
-3. Zukünftige Registry-/Chunk-Übersetzer (Datenmapping)
+Beim Testen gegen den lokalen 26.2-Server wurden mehrere Paketformat-Unterschiede zwischen
+Protokoll 776 und 777 entdeckt (vollständige Liste: docs/73). Diese erforderten
+protokollbedingte Pfade in bestehenden Klassen:
+
+### ClientboundDecoder (erweitert)
+
+Neue Methode `decode(RawPacket, int protocol)` leitet das Protokoll bis zu den einzelnen
+Paket-Dekodern weiter. Die ursprüngliche `decode(RawPacket)` delegiert an `decode(raw, 777)`.
+
+Protokollbedingte Entscheidungen:
+- `play:login` → `playLogin(r, protocol)`: `previousGameType` als signed byte (776) oder OptionalVarInt (777)
+- `play:level_chunk_with_light` → `Skipped` für 776 (anderes Lichtdatenformat)
+- `play:light_update` → `Skipped` für 776 (anderes Format)
+
+### EntityPacketDecoder (erweitert)
+
+Neue Methode `decode(String, PacketReader, int protocol)`. Für 776 werden die Pakete mit
+inkompatiblem Format als `null` zurückgegeben (→ `Skipped` im Aufrufer):
+- `move_entity_pos/pos_rot`: 776 Short-Delta vs. 777 VecDelta mit Schritten
+- `move_entity_rot`: 776 Feldreihenfolge yRot/xRot/onGround vs. 777 onGround/yRot/xRot
+- `entity_position_sync`: 776 anderes PositionPath-Format
+
+### ClientSession (erweitert)
+
+Neue Methode `run(int targetProtocol)`: setzt `runProtocol` und verwendet
+`ClientboundDecoder.decode(raw, targetProtocol)` in der Paketschleife.
+
+Protokollbedingte Ausgangslogik in `onPlayerPosition()`:
+- 776: `AcceptTeleportation` sendet nur VarInt-ID (kein Positionsfeld)
+- 777+: `AcceptTeleportation` sendet ID + x/y/z/yRot/xRot
+
+### Serverbound.AcceptTeleportation (erweitert)
+
+Neues Feld `boolean sendPosition`; `write()` sendet die Positionsfelder nur wenn `sendPosition = true`.
+Der 3-Arg-Konstruktor (Abwärtskompatibilität) setzt `sendPosition = true`.
 
 ---
 
@@ -159,8 +193,8 @@ Versionsunterschiede werden ausschließlich durch:
 |---|---|---|
 | Kern-Abstraktion (ProtocolVersion, Adapter, Registry, Detector) | — | Implementiert (2026-12-04) |
 | ProtocolAdapterV777 | PacketRegistry.get() | Implementiert |
-| ProtocolAdapterV776 | packets-776.txt (Datengenerator 26.2) | Ausstehend |
-| Paket-Inhalt-Übersetzer V776 | Paketdiff 776→777 | Ausstehend |
-| Registry-Übersetzer (Blöcke, Items, Entities) | V776-Analysedaten | Ausstehend |
-| ClientSession MVS-Integration | Adapter vorhanden | Ausstehend |
-| Weitere Versionen (775–764) | je Datengenerator | Ausstehend |
+| ProtocolAdapterV776 | packets-776.txt | Implementiert (2026-12-04) |
+| Protokollbedingte Paketdekodierung V776 | Paketdiff 776→777 | Implementiert (2026-12-04) |
+| ClientSession MVS-Integration (`run(int)`) | Adapter vorhanden | Implementiert (2026-12-04) |
+| Registry-Übersetzer (Blöcke, Items, Entities) | V776-Analysedaten | Zukünftig |
+| Weitere Versionen (775–764) | je Datengenerator | Zukünftig |

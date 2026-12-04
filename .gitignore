@@ -35,6 +35,10 @@ server/console.in
 # Vom Vanilla-Datengenerator erzeugte Reports (reproduzierbar, siehe docs/10)
 server/generated/
 
+# --- Lokaler MVS-Testserver 26.2 (M18) -----------------------------------
+# Vanilla-Server-Laufzeitdaten; keine Originalassets in Git
+server/server-26.2/
+
 # --- Fabric-Client-Laufzeit -------------------------------------------------
 research/run/
 # Eigenes Laufverzeichnis des Laufzeittests (gradlew runLocalTest)
