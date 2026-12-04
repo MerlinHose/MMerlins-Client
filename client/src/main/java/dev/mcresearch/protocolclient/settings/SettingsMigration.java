@@ -60,6 +60,10 @@ public final class SettingsMigration {
 			notes.add("Einstellungen aus Format " + fromVersion + " übernommen.");
 			m = out;
 		}
+		if (fromVersion < 3) {
+			// Format 2→3: Controller-Einstellungen wurden neu hinzugefügt; keine Umbenennung nötig, Standardwerte genügen.
+			notes.add("Controller-Einstellungen auf Standardwerte gesetzt (neu in Format 3).");
+		}
 		m.put("settings.version", Integer.toString(Settings.FORMAT_VERSION));
 		return m;
 	}

@@ -78,6 +78,8 @@ final class InventoryScreen implements AutoCloseable {
 	private Layout layout;
 	private String message = "";
 	private long messageNanos;
+	/** Aktiver Controller-Cursor: Platz-Index im aktuellen Layout oder −1 (kein Controller-Fokus). */
+	private int controllerSlot = -1;
 	private long lastDropped;
 	private int lastResyncs;
 
@@ -182,10 +184,98 @@ final class InventoryScreen implements AutoCloseable {
 		if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.SWAP_OFFHAND) > 0) {
 			key(session, 40, false);
 		}
-		if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.DROP_ITEM) > 0) {
+		if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.DROP_ITEM) > 0 && this.controllerSlot < 0) {
 			key(session, -1, w.controlDown());
 		}
+		// Controller-Cursor: Dpad-Navigation und Bestätigung
+		Layout l = layout(session.inventory(), w.width(), w.height());
+		if (l != null && !l.slots().isEmpty()) {
+			if (this.controllerSlot < 0) {
+				this.controllerSlot = l.slots().get(0).slot();
+			}
+			if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_UP) > 0) {
+				this.controllerSlot = findNeighbor(l, this.controllerSlot, 0, -1);
+			}
+			if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_DOWN) > 0) {
+				this.controllerSlot = findNeighbor(l, this.controllerSlot, 0, 1);
+			}
+			if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_LEFT) > 0) {
+				this.controllerSlot = findNeighbor(l, this.controllerSlot, -1, 0);
+			}
+			if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_RIGHT) > 0) {
+				this.controllerSlot = findNeighbor(l, this.controllerSlot, 1, 0);
+			}
+			if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_CONFIRM) > 0) {
+				SlotBox b = l.box(this.controllerSlot);
+				if (b != null) {
+					long nanos = System.nanoTime();
+					double cx = b.x() + b.size() / 2.0;
+					double cy = b.y() + b.size() / 2.0;
+					press(session, 0, cx, cy, false, nanos);
+					release(session, 0, cx, cy, false);
+				}
+			}
+			SlotBox focused = l.box(this.controllerSlot);
+			if (focused != null) {
+				double fx = focused.x() + focused.size() / 2.0;
+				double fy = focused.y() + focused.size() / 2.0;
+				long nanos = System.nanoTime();
+				if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_QUICK_MOVE) > 0) {
+					move(session, fx, fy);
+					press(session, 0, fx, fy, true, nanos);
+					release(session, 0, fx, fy, true);
+				}
+				if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_SPLIT) > 0) {
+					move(session, fx, fy);
+					press(session, 1, fx, fy, false, nanos);
+					release(session, 1, fx, fy, false);
+				}
+				if (input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.DROP_ITEM) > 0) {
+					keyAt(session, focused.slot(), -1, false);
+				}
+			}
+		}
+		if (this.controllerSlot >= 0 && input.rawPresses(dev.mcresearch.protocolclient.input.GameAction.GUI_BACK) > 0) {
+			return true;
+		}
 		return closeKey;
+	}
+
+	/** Zurücksetzen des Controller-Cursors beim Schließen des Inventarfensters. */
+	void resetControllerCursor() {
+		this.controllerSlot = -1;
+	}
+
+	/** Nächster Platz in Richtung (dx, dy) vom aktuellen Platz aus (Dot-Produkt-Navigation). */
+	private int findNeighbor(final Layout l, final int current, final int dx, final int dy) {
+		SlotBox cur = l.box(current);
+		if (cur == null) {
+			return l.slots().isEmpty() ? current : l.slots().get(0).slot();
+		}
+		double cx = cur.x() + cur.size() / 2.0;
+		double cy = cur.y() + cur.size() / 2.0;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		int best = current;
+		for (SlotBox b : l.slots()) {
+			if (b.slot() == current) {
+				continue;
+			}
+			double bx = b.x() + b.size() / 2.0;
+			double by = b.y() + b.size() / 2.0;
+			double relX = bx - cx;
+			double relY = by - cy;
+			double dot = relX * dx + relY * dy;
+			if (dot <= 0) {
+				continue;
+			}
+			double dist = Math.hypot(relX, relY);
+			double score = dot / dist;
+			if (score > bestScore) {
+				bestScore = score;
+				best = b.slot();
+			}
+		}
+		return best;
 	}
 
 	private SlotBox hovered() {
@@ -299,6 +389,18 @@ final class InventoryScreen implements AutoCloseable {
 		}
 	}
 
+	/** Slot-basierte Tastenaktion (Controller): sendet Throw/Swap direkt mit Platz-ID, ohne Mausposition. */
+	void keyAt(final ClientSession session, final int slot, final int key, final boolean control) {
+		int cid = session.inventory().currentId();
+		if (key == -1) {
+			if (!session.inventory().currentSlot(slot).isEmpty()) {
+				session.inventoryController().submit(new InventoryController.Throw(cid, slot, control));
+			}
+		} else if (session.inventory().cursor().isEmpty()) {
+			session.inventoryController().submit(new InventoryController.Swap(cid, slot, key));
+		}
+	}
+
 	/** Für Autotest: Mitte eines Platzes. */
 	double[] slotCenter(final int slot) {
 		SlotBox b = this.layout == null ? null : this.layout.box(slot);
@@ -339,7 +441,7 @@ final class InventoryScreen implements AutoCloseable {
 		}
 		SlotBox hov = hovered();
 		for (SlotBox b : l.slots()) {
-			int border = flashed.contains(b.slot()) ? 0xFF40D040 : this.dragSlots.contains(b.slot()) ? 0xFFE0C040 : b.result() ? 0xFF9090B0 : 0xFF505058;
+			int border = flashed.contains(b.slot()) ? 0xFF40D040 : this.dragSlots.contains(b.slot()) ? 0xFFE0C040 : b.slot() == this.controllerSlot ? 0xFFFFDD00 : b.result() ? 0xFF9090B0 : 0xFF505058;
 			hud.rect(b.x() + 1, b.y() + 1, b.size() - 2, b.size() - 2, border);
 			hud.rect(b.x() + 3, b.y() + 3, b.size() - 6, b.size() - 6, b == hov ? 0xFF3A3A48 : 0xFF18181C);
 		}

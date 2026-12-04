@@ -1,4 +1,4 @@
-Minecraft Merlin Client – Testdistribution (Entwicklungsversion M15)
+Minecraft Merlin Client – Testdistribution (Entwicklungsversion M17)
 
 Start:   bin\merlin.cmd   (Windows)
 
@@ -10,6 +10,11 @@ Voraussetzungen, die selbst bereitgestellt werden müssen:
   3. Für "Einzelspieler / lokale Testwelt": ein lokal laufender Vanilla-26.3-Server auf 127.0.0.1:25565
      mit online-mode=false. Externe Server sind in dieser Version gesperrt.
 
+Controller (M17): Xbox-kompatibler Controller per USB oder Bluetooth anschließen.
+  Die Steuerung wird automatisch erkannt; Profil (Xbox/PlayStation/Generic) wählt Tastensymbole.
+  Keine zusätzliche Treiber- oder Softwareinstallation nötig.
+  Testanleitung: docs\69-m17-hardware-test-anleitung.md (im Projektverzeichnis).
+
 Einstellungen und Serverliste: %USERPROFILE%\.minecraft-merlin\ (settings.properties, servers.properties).
 Die Distribution enthält keine Minecraft-/Mojang-Dateien, keine Tokens und keine persönlichen Einstellungen.
-Natives: LWJGL 3.4.3 für Windows x64.
+Natives: LWJGL 3.4.3 für Windows x64 / input4j 1.4.0 (Controller, FFM-API).

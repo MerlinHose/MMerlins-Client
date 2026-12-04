@@ -149,6 +149,7 @@ final class GameScene {
 			screenOpen = false;
 			this.captureRequested = auto == null;
 			this.escapeUsed = escPressed;
+			this.r.invScreen.resetControllerCursor();
 		} else if (screenOpen) {
 			if (!this.screenWasOpen) {
 				w.setMouseCaptured(false); // vom Server geöffneter Container
@@ -159,6 +160,7 @@ final class GameScene {
 		}
 		if (this.screenWasOpen && !screenOpen && !this.inventoryOpen) {
 			this.captureRequested = auto == null; // Server hat den Container geschlossen
+			this.r.invScreen.resetControllerCursor();
 		}
 		this.screenWasOpen = screenOpen;
 		final boolean screenNow = screenOpen || uiBlocking;

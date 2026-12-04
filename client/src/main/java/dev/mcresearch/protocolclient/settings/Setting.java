@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 public abstract sealed class Setting<T> permits Setting.Bool, Setting.Int, Setting.Num, Setting.Choice, Setting.Text {
 	/** Bereich in den Menüs. */
 	public enum Category {
-		GRAPHICS("Grafik"), CONTROLS("Steuerung"), INTERFACE("Oberfläche"), ACCESSIBILITY("Barrierefreiheit"), ACCOUNT("Konto");
+		GRAPHICS("Grafik"), CONTROLS("Steuerung"), CONTROLLER("Controller"), INTERFACE("Oberfläche"), ACCESSIBILITY("Barrierefreiheit"), ACCOUNT("Konto");
 
 		public final String label;
 
