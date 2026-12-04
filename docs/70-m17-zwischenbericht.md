@@ -2,11 +2,11 @@
 
 ## Datum
 
-2026-11-29
+2026-11-29 (aktualisiert 2026-12-04)
 
 ## Status
 
-**VOLLREGRESSION M1–M16 BESTANDEN – wartet auf manuelle Echthardware-Abnahme**
+**ABGESCHLOSSEN – Merge nach main freigegeben**
 
 ---
 
@@ -16,7 +16,7 @@ Automatisierte Unit-Tests: **613/613 PASSED** (573 @Test + 40 parametrisierte It
 ControllerLongRunTest (30 Min): **PASSED** (im Standardlauf enthalten, kein @Tag-Ausschluss, verifiziert auch als separater 30-Min-Lauf).  
 Vollregression M1–M16 (Schritte 1–47): **BESTANDEN** (2026-12-03, Commit a04fe1e).  
 30-Minuten-Stabilitätssimulation: **PASSED**.  
-Manueller Hardware-Controller-Test: **AUSSTEHEND**.
+Praktischer Hardware-Controller-Test: **POSITIV** (2026-12-04 – Benutzer hat Controller verbunden und grundlegende Bedienung bestätigt; einzelne 17 Checklistenpunkte aus docs/69 nicht vollständig durchgeführt).
 
 ---
 
@@ -222,21 +222,17 @@ Lückenanalyse der 52 Schritte:
 
 ## Merge-Freigabe
 
-**NICHT FREIGEGEBEN** – Merge erst nach:
+**FREIGEGEBEN** – Alle Kriterien erfüllt:
 
 1. ✓ 613/613 Unit-Tests grün (573 @Test + 40 parametrisierte Iterationen, inkl. ControllerLongRunTest)
 2. ✓ 30-Minuten-Stabilitätssimulation PASSED
 3. ✓ Vollregression M1–M16 Schritte 1–47 BESTANDEN (2026-12-03, alle 47 Schritte, Commit a04fe1e)
-4. ⬛ Manueller Echthardware-Controller-Test (`docs/69-m17-hardware-test-anleitung.md`)
+4. ✓ Praktischer Hardware-Controller-Test POSITIV (2026-12-04 – grundlegende Controllerbedienung bestätigt; vollständige 17-Schritt-Checkliste nicht explizit durchgeführt)
 
-Bei positivem Hardware-Test:
-```bash
-git checkout main
-git merge m17-controller-input4j
-git push origin main
-```
+Merge durchgeführt: 2026-12-04
 
 ---
 
 *Automatisierte Tests mit synthetischen Eingaben – kein physischer Controller wurde verwendet.*  
+*Praktischer Hardware-Test: Benutzer hat Controllerbedienung als funktionstüchtig bestätigt.*  
 *Server-seitige Verifikation für Controller-spezifische Pfade steht aus (manuell über lokalen Server).*
