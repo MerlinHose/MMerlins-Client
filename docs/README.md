@@ -78,8 +78,10 @@ Analyse der Minecraft-26.3-Entwicklungsumgebung in `research/` als Grundlage fü
 | [68-m17-eingabebelegung-und-gui.md](68-m17-eingabebelegung-und-gui.md) | M17: Serialisierungsformat, virtuelle Button-Codes, Menü-Navigation mit Auto-Repeat, Einstellungsseite |
 | [69-m17-controller-tests.md](69-m17-controller-tests.md) | M17: Automatisierte Tests (synthetisch), Checkliste für manuellen Hardwaretest, Freigabe-Kriterien |
 | [69-m17-hardware-test-anleitung.md](69-m17-hardware-test-anleitung.md) | **M17:** Schritt-für-Schritt-Anleitung für manuelle Hardware-Controller-Abnahme (17 Schritte, Diagnosebericht-Format) |
-| [70-m17-zwischenbericht.md](70-m17-zwischenbericht.md) | **M17 Abschlussbericht** (2026-11-29): 612 Tests grün, Merge-Sperre bis Echthardware-Abnahme |
+| [70-m17-zwischenbericht.md](70-m17-zwischenbericht.md) | **M17 Abschlussbericht** (2026-12-04): 613 Tests grün, Hardware-Test positiv, nach main gemergt |
 | [70-coverage-matrix.md](70-coverage-matrix.md) | **M17:** Testabdeckungsmatrix für alle 40 Simulationsschritte (4 Ebenen: Synth/Input/GUI/Server) |
+| [71-m18-versionsmatrix.md](71-m18-versionsmatrix.md) | **M18:** Protokoll- und Versionsmatrix (764–777), Stand und Nächster Schritt: Protokoll 776 |
+| [72-m18-architektur.md](72-m18-architektur.md) | **M18:** MVS-Architektur (ProtocolVersion, ProtocolAdapter, AdapterRegistry, ServerVersionDetector) |
 
 **Lesepfad für den späteren eigenen Client:** 01 → 02 (Hauptschleife) → 04 (Eingaben) → 05 + 08 (Verbindung) → 07 (IDs) → 03 (Rendering).
 

@@ -22,9 +22,14 @@ public final class Serverbound {
 
 	// ----- Handshake -----
 
-	public record Intention(String host, int port, int intent) implements ServerboundPacket {
+	public record Intention(String host, int port, int intent, int targetProtocol) implements ServerboundPacket {
 		public static final int STATUS = 1;
 		public static final int LOGIN = 2;
+
+		/** Rückwärtskompatibel: verwendet die native Protokollversion (777). */
+		public Intention(final String host, final int port, final int intent) {
+			this(host, port, intent, PacketRegistry.PROTOCOL_VERSION);
+		}
 
 		public Intention {
 			if (intent < 1 || intent > 3) {
@@ -32,6 +37,9 @@ public final class Serverbound {
 			}
 			if (port < 0 || port > 65535) {
 				throw new IllegalArgumentException("port " + port);
+			}
+			if (targetProtocol < 0) {
+				throw new IllegalArgumentException("targetProtocol " + targetProtocol);
 			}
 		}
 
@@ -47,7 +55,7 @@ public final class Serverbound {
 
 		@Override
 		public void write(final PacketWriter out) {
-			out.writeVarInt(PacketRegistry.PROTOCOL_VERSION).writeString(this.host, 255).writeShort(this.port).writeVarInt(this.intent);
+			out.writeVarInt(this.targetProtocol).writeString(this.host, 255).writeShort(this.port).writeVarInt(this.intent);
 		}
 	}
 

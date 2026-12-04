@@ -31,7 +31,7 @@ public final class Connection implements PacketChannel {
 	private final CipherStreams.Decrypting decrypting;
 	private final CipherStreams.Encrypting encrypting;
 	private final PacketLog log;
-	private final PacketRegistry registry = PacketRegistry.get();
+	private final PacketRegistry registry;
 	private final AtomicBoolean closed = new AtomicBoolean();
 	private final AtomicLong bytesIn = new AtomicLong();
 	private final AtomicLong bytesOut = new AtomicLong();
@@ -47,6 +47,11 @@ public final class Connection implements PacketChannel {
 	private volatile CompressionCodec compression;
 
 	private Connection(final Socket socket, final PacketLog log) throws IOException {
+		this(socket, log, PacketRegistry.get());
+	}
+
+	private Connection(final Socket socket, final PacketLog log, final PacketRegistry registry) throws IOException {
+		this.registry = registry;
 		this.socket = socket;
 		// M13: Verschlüsselung oberhalb der Puffer (docs/51 §4): Socket → Puffer → Chiffre → Framing
 		this.decrypting = new CipherStreams.Decrypting(new BufferedInputStream(socket.getInputStream(), 1 << 16));
@@ -57,11 +62,23 @@ public final class Connection implements PacketChannel {
 	}
 
 	/**
-	 * Öffnet die Verbindung. Nur Loopback-Adressen sind zulässig (siehe {@link LoopbackGuard}).
+	 * Öffnet die Verbindung mit der nativen Paket-ID-Tabelle (Protokoll 777).
+	 * Nur Loopback-Adressen sind zulässig (siehe {@link LoopbackGuard}).
 	 *
 	 * @param readTimeoutMillis maximale Wartezeit auf Daten; Vanilla-Server senden spätestens alle 15 s Keep-Alive
 	 */
 	public static Connection open(final InetAddress address, final int port, final int connectTimeoutMillis, final int readTimeoutMillis, final PacketLog log) throws IOException {
+		return open(address, port, connectTimeoutMillis, readTimeoutMillis, log, PacketRegistry.get());
+	}
+
+	/**
+	 * Öffnet die Verbindung mit einer versionsabhängigen Paket-ID-Tabelle (MVS).
+	 * Nur Loopback-Adressen sind zulässig (siehe {@link LoopbackGuard}).
+	 *
+	 * @param registry          Paket-ID-Tabelle der Zielversion (z.B. aus {@code ProtocolAdapter.packetRegistry()})
+	 * @param readTimeoutMillis maximale Wartezeit auf Daten
+	 */
+	public static Connection open(final InetAddress address, final int port, final int connectTimeoutMillis, final int readTimeoutMillis, final PacketLog log, final PacketRegistry registry) throws IOException {
 		if (!address.isLoopbackAddress()) {
 			throw new IllegalArgumentException("Refusing non-loopback address " + address);
 		}
@@ -73,7 +90,7 @@ public final class Connection implements PacketChannel {
 			socket.setTcpNoDelay(true);
 			socket.setSoTimeout(readTimeoutMillis);
 			socket.connect(new InetSocketAddress(address, port), connectTimeoutMillis);
-			return new Connection(socket, log);
+			return new Connection(socket, log, registry);
 		} catch (IOException | RuntimeException e) {
 			socket.close();
 			throw e;

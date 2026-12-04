@@ -36,6 +36,7 @@ public record ServerStatus(State state, long pingMillis, String versionName, int
 			case ONLINE -> String.format(java.util.Locale.ROOT, "Erreichbar · %s · %d/%d Spieler · %d ms · %s", this.versionName, this.online, this.max,
 				this.pingMillis, switch (support()) {
 					case NATIVE -> "kompatibel";
+					case MVS_ACTIVE -> "MVS aktiv";
 					case PLANNED_MVS -> "ältere Version (MVS geplant)";
 					case TOO_OLD -> "zu alt";
 					case TOO_NEW -> "neuer als der Client";
