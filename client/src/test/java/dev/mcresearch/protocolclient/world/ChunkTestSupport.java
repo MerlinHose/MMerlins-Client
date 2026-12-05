@@ -157,6 +157,6 @@ public final class ChunkTestSupport {
 	}
 
 	public static WorldState world(final DimensionInfo dim) {
-		return new WorldState(dim, BlockRegistry.get(), BIOME_NAMES);
+		return new WorldState(dim, BlockRegistry.get(), BIOME_NAMES, 777);
 	}
 }

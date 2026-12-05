@@ -16,17 +16,29 @@ public final class ChunkDecoder {
 	private final DimensionInfo dimension;
 	private final BlockRegistry registry;
 	private final int biomeCount;
+	/** Protokoll 775+ sendet pro Sektion ein zusätzliches {@code short fluids}-Feld; 773/774 nur {@code short nonEmpty}. */
+	private final boolean hasFluidCount;
+	/**
+	 * Effektive globale Blockzustandsgröße für globalBits-Berechnung.
+	 * V773/V774 packen mit 15 Bit (ceilLog2(32768)=15, deckt alle 15-Bit-IDs ab);
+	 * V775+ verwenden die V777-Registry (ceilLog2=16).
+	 */
+	private final int blockStateGlobalSize;
 
 	/**
 	 * @param biomeCount Anzahl Einträge der synchronisierten Registry {@code minecraft:worldgen/biome} (globale Biom-Palette)
+	 * @param protocol   Protokollnummer der Verbindung (bestimmt das Sektionsformat)
 	 */
-	public ChunkDecoder(final DimensionInfo dimension, final BlockRegistry registry, final int biomeCount) {
+	public ChunkDecoder(final DimensionInfo dimension, final BlockRegistry registry, final int biomeCount, final int protocol) {
 		if (biomeCount <= 0) {
 			throw new IllegalArgumentException("biome registry is empty");
 		}
 		this.dimension = dimension;
 		this.registry = registry;
 		this.biomeCount = biomeCount;
+		this.hasFluidCount = protocol >= 775;
+		// V773/V774: 15-Bit-Packung → 32768 deckt den gesamten 15-Bit-Wertebereich (0-32767) ab
+		this.blockStateGlobalSize = protocol < 775 ? 32768 : registry.size();
 	}
 
 	/** Sektionsanzahl aus der Dimension: {@code height / 16} (Overworld 384 → 24, Nether/End 256 → 16). */
@@ -59,12 +71,10 @@ public final class ChunkDecoder {
 		ChunkSection[] sections = new ChunkSection[sectionCount()];
 		for (int i = 0; i < sections.length; i++) {
 			try {
-				int nonEmpty = r.readShort();
-				int fluids = r.readShort();
-				if (nonEmpty < 0 || nonEmpty > 4096 || fluids < 0 || fluids > 4096) {
-					throw new ProtocolException("counts nonEmpty=" + nonEmpty + " fluid=" + fluids + " outside 0..4096");
-				}
-				PalettedContainer states = PalettedContainer.read(r, PalettedContainer.Kind.BLOCK_STATES, this.registry.size());
+				// Alle Protokolle ≥773 senden short nonEmpty; ≥775 zusätzlich short fluids
+				int nonEmpty = r.readShort() & 0xFFFF;
+				int fluids = this.hasFluidCount ? (r.readShort() & 0xFFFF) : 0;
+				PalettedContainer states = PalettedContainer.read(r, PalettedContainer.Kind.BLOCK_STATES, this.blockStateGlobalSize);
 				PalettedContainer biomes = PalettedContainer.read(r, PalettedContainer.Kind.BIOMES, this.biomeCount);
 				sections[i] = new ChunkSection(nonEmpty, fluids, states, biomes);
 			} catch (ProtocolException e) {

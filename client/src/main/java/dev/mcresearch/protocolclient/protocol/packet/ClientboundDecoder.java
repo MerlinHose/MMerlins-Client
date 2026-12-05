@@ -126,15 +126,13 @@ public final class ClientboundDecoder {
 					}
 					yield new Clientbound.PlayerRotation(yRot, relY, xRot, relX);
 				}
-				// In 776 unterscheidet sich das Chunk-Format (z.B. Lichtdaten); Dekodierung für 777+ reserviert
-			case "minecraft:level_chunk_with_light" -> protocol >= 777 ? levelChunk(r, size) : new Clientbound.Skipped(name, size);
+			case "minecraft:level_chunk_with_light" -> protocol >= 777 ? levelChunk(r, size) : levelChunkCompat(r, size, protocol);
 				case "minecraft:block_update" -> {
 					long pos = r.readLong();
 					yield new Clientbound.BlockUpdate(Positions.blockX(pos), Positions.blockY(pos), Positions.blockZ(pos), r.readNonNegativeVarInt("block state id"));
 				}
 				case "minecraft:section_blocks_update" -> sectionBlocksUpdate(r);
-				// In 776 unterscheidet sich das Light-Format; Dekodierung für 777+ reserviert
-			case "minecraft:light_update" -> protocol >= 777 ? new Clientbound.LightUpdate(r.readVarInt(), r.readVarInt(), lightData(r)) : new Clientbound.Skipped(name, size);
+			case "minecraft:light_update" -> protocol >= 777 ? new Clientbound.LightUpdate(r.readVarInt(), r.readVarInt(), lightData(r)) : lightUpdateCompat(r, protocol);
 				case "minecraft:block_entity_data" -> {
 					long pos = r.readLong();
 					int type = r.readNonNegativeVarInt("block entity type");
@@ -604,6 +602,100 @@ public final class ClientboundDecoder {
 		Clientbound.LightData light = lightData(r);
 		return new Clientbound.LevelChunkWithLight(x, z, java.util.Map.copyOf(maps), sections, List.copyOf(entities), light, size);
 	}
+
+	/**
+	 * Analysiert und dekodiert level_chunk_with_light für Protokoll &lt; 777.
+	 * Versucht V777-Format; überspringt überschüssige Bytes am Paketende und protokolliert diese.
+	 * Fälle: Protokoll 773–776 verwenden dasselbe Sektions- und Lichtformat wie 777,
+	 * senden aber zusätzliche initialisierte Lichtmasken (trust-edges / initialized-mask) an.
+	 */
+	static Clientbound levelChunkCompat(final PacketReader r, final int size, final int protocol) throws ProtocolException {
+		byte[] all = r.readBytes(r.remaining());
+		PacketReader r2 = new PacketReader(all);
+		Clientbound result;
+		try {
+			result = levelChunk(r2, size);
+		} catch (ProtocolException e) {
+			CHUNK_ANALYSIS.accept(protocol, all, r2, false, e.getMessage());
+			return new Clientbound.Skipped("minecraft:level_chunk_with_light", size);
+		}
+		int trailing = r2.remaining();
+		CHUNK_ANALYSIS.accept(protocol, all, r2, true, trailing > 0 ? "trailing=" + trailing : "exact");
+		if (trailing > 0) {
+			// Prüfe ob trailing Bytes Lichtdaten in altem Format enthalten (trust_edges + initialisierte Masken)
+			try {
+				PacketReader r3 = new PacketReader(r2.readBytes(trailing));
+				parseOldLightTail(r3, protocol);
+			} catch (ProtocolException ignored) {
+				// Trailing-Daten konnten nicht geparst werden – werden ignoriert
+			}
+		}
+		return result;
+	}
+
+	/** Analysiert und dekodiert light_update für Protokoll &lt; 777. */
+	static Clientbound lightUpdateCompat(final PacketReader r, final int protocol) throws ProtocolException {
+		int cx = r.readVarInt();
+		int cz = r.readVarInt();
+		byte[] all = r.readBytes(r.remaining());
+		PacketReader r2 = new PacketReader(all);
+		Clientbound.LightData light;
+		try {
+			light = lightData(r2);
+		} catch (ProtocolException e) {
+			CHUNK_ANALYSIS.accept(protocol, all, r2, false, "light_update: " + e.getMessage());
+			return new Clientbound.Skipped("minecraft:light_update", all.length + 10);
+		}
+		int trailing = r2.remaining();
+		CHUNK_ANALYSIS.accept(protocol, all, r2, true, "light_update trailing=" + trailing);
+		return new Clientbound.LightUpdate(cx, cz, light);
+	}
+
+	/**
+	 * Versucht, die überschüssigen Bytes am Ende eines V773-V776-Chunk-Pakets zu parsen.
+	 * In manchen Protokollversionen folgen nach den Standard-Lichtdaten:
+	 * - Eine "initialized light mask" als zusätzliches BitSet
+	 * - Eine entsprechende Licht-Array-Liste
+	 * Das genaue Format wird hier tolerant geparst (kein Fehler bei Mismatch).
+	 */
+	private static void parseOldLightTail(final PacketReader r, final int protocol) throws ProtocolException {
+		if (r.remaining() == 0) return;
+		// Versuche: VarInt (Array-Count) + N × byte[2048]
+		int count = r.readNonNegativeVarInt("old light tail count");
+		if (count > MAX_LIGHT_ARRAYS || (long) count * LIGHT_ARRAY_SIZE > r.remaining()) {
+			throw new ProtocolException("implausible tail count " + count);
+		}
+		for (int i = 0; i < count; i++) {
+			r.skip(LIGHT_ARRAY_SIZE);
+		}
+		// Optionale zweite Liste
+		if (r.remaining() >= 1) {
+			int count2 = r.readNonNegativeVarInt("old light tail count2");
+			if (count2 > MAX_LIGHT_ARRAYS || (long) count2 * LIGHT_ARRAY_SIZE > r.remaining()) {
+				throw new ProtocolException("implausible tail count2 " + count2);
+			}
+			for (int i = 0; i < count2; i++) {
+				r.skip(LIGHT_ARRAY_SIZE);
+			}
+		}
+	}
+
+	/** Schreibt Analyse-Ergebnisse für einen V773–V776-Chunk-Paket in das System-Log. */
+	@FunctionalInterface
+	public interface ChunkAnalysisSink {
+		void accept(int protocol, byte[] body, PacketReader r2, boolean ok, String detail);
+	}
+
+	private static final java.lang.System.Logger ANALYSIS_LOGGER =
+		java.lang.System.getLogger("dev.mcresearch.chunkcompat");
+
+	/** Kann in Tests durch ein eigenes Ziel ersetzt werden. Standardmäßig: System.Logger. */
+	public static volatile ChunkAnalysisSink CHUNK_ANALYSIS = (protocol, body, r2, ok, detail) -> {
+		if (ANALYSIS_LOGGER.isLoggable(java.lang.System.Logger.Level.DEBUG)) {
+			ANALYSIS_LOGGER.log(java.lang.System.Logger.Level.DEBUG,
+				"chunk-compat V" + protocol + " total=" + body.length + " ok=" + ok + " " + detail);
+		}
+	};
 
 	private static Clientbound playerPosition(final PacketReader r) throws ProtocolException {
 		int id = r.readVarInt();

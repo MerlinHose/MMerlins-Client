@@ -50,12 +50,15 @@ public final class WorldState {
 	private final int voidAir;
 	private volatile WorldListener listener;
 
-	/** @param biomeNames Einträge von {@code minecraft:worldgen/biome} in Registry-Reihenfolge (ID = Index) */
-	public WorldState(final DimensionInfo dimension, final BlockRegistry registry, final List<String> biomeNames) {
+	/**
+	 * @param biomeNames Einträge von {@code minecraft:worldgen/biome} in Registry-Reihenfolge (ID = Index)
+	 * @param protocol   Protokollnummer der Verbindung (wird an {@link ChunkDecoder} weitergegeben)
+	 */
+	public WorldState(final DimensionInfo dimension, final BlockRegistry registry, final List<String> biomeNames, final int protocol) {
 		this.dimension = dimension;
 		this.registry = registry;
 		this.biomeNames = List.copyOf(biomeNames);
-		this.decoder = new ChunkDecoder(dimension, registry, biomeNames.size());
+		this.decoder = new ChunkDecoder(dimension, registry, biomeNames.size(), protocol);
 		this.voidAir = registry.idOf("minecraft:void_air", Map.of());
 	}
 

@@ -1038,7 +1038,7 @@ public final class ClientSession {
 		this.levelEnvironment.onNewLevel();
 		this.movement.setTerrain(dim == null ? null : new TerrainCache(dim));
 		if (dim != null && this.biomeNames != null && !this.biomeNames.isEmpty()) {
-			this.world = new WorldState(dim, BlockRegistry.get(), this.biomeNames);
+			this.world = new WorldState(dim, BlockRegistry.get(), this.biomeNames, this.runProtocol);
 			this.world.setHashedSeed(hashedSeed);
 		} else {
 			this.world = null;
