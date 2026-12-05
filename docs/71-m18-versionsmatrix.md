@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18 Phase 9 – Protokoll 774 abgeschlossen)
+## Stand: 2026-12-05 (aktualisiert: M18 Phase 10 – Protokoll 773 abgeschlossen)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -28,12 +28,47 @@ Legende:
 | 770 | 1.21.5 | — | Nicht untersucht |
 | 771 | 1.21.6 | — | Nicht untersucht |
 | 772 | 1.21.7–1.21.8 | — | Nicht untersucht |
-| 773 | 1.21.9–1.21.10 | — | Nicht untersucht |
+| **773** | **1.21.9, 1.21.10** | **ProtocolAdapterV773** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **774** | **1.21.11** | **ProtocolAdapterV774** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **775** | **26.1, 26.1.1, 26.1.2** | **ProtocolAdapterV775** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
 | 1073742172 *(Snapshot)* | 26.4 Snapshot 10 | — | Analysiert (264 Pakete, Protokollvergleich, kein Adapter, 2026-12-05) |
+
+---
+
+## Protokoll 773 (Minecraft 1.21.9 und 1.21.10) – M18 abgeschlossen (2026-12-05)
+
+Paket-ID-Tabelle (`packets-773.txt`) erzeugt aus dem Datengenerator von Minecraft 1.21.10.
+Adapter `ProtocolAdapterV773` implementiert und gegen lokale 1.21.10- und 1.21.9-Server getestet (Ports 25569/25570).
+
+### Testergebnisse (5/5 bestanden, 2026-12-05)
+
+| Test | Beschreibung | Ergebnis |
+|---|---|---|
+| Test A1 | Status-Ping: Protokoll 773 erkannt | BESTANDEN |
+| Test A2 | ServerVersionDetector: V773-Adapter ausgewählt | BESTANDEN |
+| Test B | Login: Handshake bis PLAY-Zustand (10 s) | BESTANDEN |
+| Test C | Stabiler PLAY-Zustand 20 s, kontrollierter Disconnect | BESTANDEN |
+| Test D | Bewegungsannahme (Move-Pakete vom Server akzeptiert) | BESTANDEN |
+
+### 1.21.9 Kompatibilität (3/3 bestanden, 2026-12-05)
+
+| Test | Ergebnis |
+|---|---|
+| Status-Ping: Protokoll 773 für 1.21.9 | BESTANDEN |
+| ServerVersionDetector: V773-Adapter für 1.21.9 | BESTANDEN |
+| Login und PLAY mit 1.21.9 | BESTANDEN |
+
+**Ergebnis:** Paket-Registrierungen für 1.21.9 und 1.21.10 sind identisch (je 251 Pakete). Kein Sonderfall nötig.
+
+### Entdeckte Protokollunterschiede 773 → 774
+
+| Paket | Unterschied |
+|---|---|
+| `play:clientbound:horse_screen_open` (ID 40) | Umbenennung in 774: `mount_screen_open` (gleiche ID) |
+
+**Einziger Unterschied:** Paketname geändert. Keine ID-Verschiebungen. Kein Decoder-Anpassungsbedarf (beide als `Skipped` behandelt).
 
 ---
 

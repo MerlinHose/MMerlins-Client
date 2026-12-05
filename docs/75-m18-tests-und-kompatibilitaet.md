@@ -4,6 +4,30 @@
 
 ---
 
+## MVS-Integrationstests V773 (MvsV773IntegrationTest, 5/5 bestanden, 2026-12-05)
+
+Testklasse: `MvsV773IntegrationTest` (Tag: `integration`, Port 25569)
+
+| Test | Methode | Ergebnis | Dauer |
+|---|---|---|---|
+| Test A1 – Status-Ping | `statusQueryDetectsProtocol773()` | BESTANDEN | < 1 s |
+| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV773Adapter()` | BESTANDEN | < 1 s |
+| Test B – Login | `loginWithProtocol773Succeeds()` | BESTANDEN | ca. 10 s |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect773()` | BESTANDEN | ca. 20 s |
+| Test D – Bewegung | `movementAcceptedByServer773()` | BESTANDEN | ca. 5 s |
+
+### V773 Kompatibilitätstests 1.21.9 (MvsV773v1219IntegrationTest, 3/3 bestanden, 2026-12-05)
+
+Testklasse: `MvsV773v1219IntegrationTest` (Tag: `integration`, Port 25570)
+
+| Test | Methode | Ergebnis |
+|---|---|---|
+| Status-Ping 1.21.9 | `statusQueryDetectsProtocol773on1219()` | BESTANDEN |
+| Versionsdetektor 1.21.9 | `serverVersionDetectorReturnsV773AdapterFor1219()` | BESTANDEN |
+| Login 1.21.9 | `loginAndPlayWith1219Succeeds()` | BESTANDEN |
+
+---
+
 ## MVS-Integrationstests V774 (MvsV774IntegrationTest, 5/5 bestanden, 2026-12-05)
 
 Testklasse: `MvsV774IntegrationTest` (Tag: `integration`, Port 25568)
@@ -166,9 +190,11 @@ V777 (LocalServerIntegrationTest): 3/3 BESTANDEN (2026-12-05 08:29–08:30).
 
 | Ebene | Klasse/Datei | Tests |
 |---|---|---|
-| Einheit | `AdapterRegistryTest` | 14 |
+| Einheit | `AdapterRegistryTest` | 16 |
 | Einheit | `ProtocolVersionTest` | (Phase 1) |
 | Einheit | `PacketCodecTest` (loginFinished V774/V775) | 4 |
+| Integration V773 (1.21.10) | `MvsV773IntegrationTest` | 5 |
+| Integration V773 (1.21.9) | `MvsV773v1219IntegrationTest` | 3 |
 | Integration V774 | `MvsV774IntegrationTest` | 5 |
 | Integration V775 | `MvsV775IntegrationTest` | 5 |
 | Integration V776 | `MvsV776IntegrationTest` | 5 |

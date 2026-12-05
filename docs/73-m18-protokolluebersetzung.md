@@ -8,6 +8,22 @@ Enthält empirisch ermittelte Unterschiede für alle unterstützten Protokollüb
 
 ---
 
+## Protokoll 773 → 774 (Minecraft 1.21.9/1.21.10 → 1.21.11)
+
+### 1. `play:clientbound:horse_screen_open` → `mount_screen_open` – Umbenennung
+
+**Protokoll 773:** Paket heißt `minecraft:horse_screen_open` (ID 40, play clientbound)
+**Protokoll 774:** Gleiche ID 40, Paket heißt `minecraft:mount_screen_open`
+
+**Auswirkung:** Beide Pakete sind im Decoder nicht explizit behandelt → `Clientbound.Skipped`. Kein Decoder-Anpassungsbedarf.
+
+### 2. Paket-Registrierungen 1.21.9 vs 1.21.10
+
+Datengenerator-Vergleich: **251 Pakete in beiden Versionen, keine Unterschiede.**
+`ProtocolAdapterV773` gilt ohne Sonderfälle für 1.21.9 und 1.21.10.
+
+---
+
 ## Protokoll 774 → 775 (Minecraft 1.21.11 → 26.1.x)
 
 ### 1. `play:set_time` – Format komplett geändert
