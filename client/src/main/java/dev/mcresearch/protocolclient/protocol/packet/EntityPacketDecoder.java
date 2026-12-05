@@ -32,7 +32,7 @@ final class EntityPacketDecoder {
 	/** Liefert das Paket oder {@code null}, wenn {@code name} kein Entity-Paket ist (protokollabhängig). */
 	static Clientbound decode(final String name, final PacketReader r, final int protocol) throws ProtocolException {
 		return switch (name) {
-			case "minecraft:add_entity" -> addEntity(r);
+			case "minecraft:add_entity" -> addEntity(r, protocol);
 			case "minecraft:remove_entities" -> {
 				int n = r.readCount(MAX_REMOVE, 1, "remove_entities");
 				int[] ids = new int[n];
@@ -71,8 +71,16 @@ final class EntityPacketDecoder {
 			case "minecraft:rotate_head" -> new Clientbound.RotateHead(r.readVarInt(), angle(r.readByte()));
 			case "minecraft:set_entity_motion" -> {
 				int id = r.readVarInt();
-				double[] v = lpVec3(r);
-				yield new Clientbound.SetEntityMotion(id, v[0], v[1], v[2]);
+				double dx, dy, dz;
+				if (protocol < 773) {
+					dx = r.readShort() / 8000.0;
+					dy = r.readShort() / 8000.0;
+					dz = r.readShort() / 8000.0;
+				} else {
+					double[] v = lpVec3(r);
+					dx = v[0]; dy = v[1]; dz = v[2];
+				}
+				yield new Clientbound.SetEntityMotion(id, dx, dy, dz);
 			}
 			case "minecraft:set_entity_data" -> entityData(r);
 			case "minecraft:set_equipment" -> equipment(r);
@@ -121,19 +129,34 @@ final class EntityPacketDecoder {
 		return v;
 	}
 
-	private static Clientbound addEntity(final PacketReader r) throws ProtocolException {
+	private static Clientbound addEntity(final PacketReader r, final int protocol) throws ProtocolException {
 		int id = r.readVarInt();
 		UUID uuid = r.readUuid();
 		int type = r.readVarInt();
 		double x = finite(r.readDouble());
 		double y = finite(r.readDouble());
 		double z = finite(r.readDouble());
-		double[] v = lpVec3(r);
-		float xRot = angle(r.readByte());
-		float yRot = angle(r.readByte());
-		float head = angle(r.readByte());
-		int data = r.readVarInt();
-		return new Clientbound.AddEntity(id, uuid, type, x, y, z, v[0], v[1], v[2], xRot, yRot, head, data);
+		double dx, dy, dz;
+		float xRot, yRot, head;
+		int data;
+		if (protocol < 773) {
+			// V772: Reihenfolge xRot, yRot, head, data(VarInt), dann xa/ya/za als Shorts (1/8000 m/Tick)
+			xRot = angle(r.readByte());
+			yRot = angle(r.readByte());
+			head = angle(r.readByte());
+			data = r.readVarInt();
+			dx = r.readShort() / 8000.0;
+			dy = r.readShort() / 8000.0;
+			dz = r.readShort() / 8000.0;
+		} else {
+			double[] v = lpVec3(r);
+			dx = v[0]; dy = v[1]; dz = v[2];
+			xRot = angle(r.readByte());
+			yRot = angle(r.readByte());
+			head = angle(r.readByte());
+			data = r.readVarInt();
+		}
+		return new Clientbound.AddEntity(id, uuid, type, x, y, z, dx, dy, dz, xRot, yRot, head, data);
 	}
 
 	/**

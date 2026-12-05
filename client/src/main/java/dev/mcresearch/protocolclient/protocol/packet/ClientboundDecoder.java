@@ -605,9 +605,8 @@ public final class ClientboundDecoder {
 
 	/**
 	 * Analysiert und dekodiert level_chunk_with_light für Protokoll &lt; 777.
-	 * Versucht V777-Format; überspringt überschüssige Bytes am Paketende und protokolliert diese.
-	 * Fälle: Protokoll 773–776 verwenden dasselbe Sektions- und Lichtformat wie 777,
-	 * senden aber zusätzliche initialisierte Lichtmasken (trust-edges / initialized-mask) an.
+	 * Versucht V777-Format; prüft überschüssige Bytes strikt als alte Licht-Initialisierungsdaten.
+	 * Fälle: Protokoll 773–776 senden zusätzliche sky/block-init-Arrays nach den Standard-Lichtdaten.
 	 */
 	static Clientbound levelChunkCompat(final PacketReader r, final int size, final int protocol) throws ProtocolException {
 		byte[] all = r.readBytes(r.remaining());
@@ -622,12 +621,12 @@ public final class ClientboundDecoder {
 		int trailing = r2.remaining();
 		CHUNK_ANALYSIS.accept(protocol, all, r2, true, trailing > 0 ? "trailing=" + trailing : "exact");
 		if (trailing > 0) {
-			// Prüfe ob trailing Bytes Lichtdaten in altem Format enthalten (trust_edges + initialisierte Masken)
 			try {
 				PacketReader r3 = new PacketReader(r2.readBytes(trailing));
 				parseOldLightTail(r3, protocol);
-			} catch (ProtocolException ignored) {
-				// Trailing-Daten konnten nicht geparst werden – werden ignoriert
+			} catch (ProtocolException e) {
+				CHUNK_ANALYSIS.accept(protocol, all, r2, false, "tail: " + e.getMessage());
+				return new Clientbound.Skipped("minecraft:level_chunk_with_light", size);
 			}
 		}
 		return result;
@@ -652,32 +651,74 @@ public final class ClientboundDecoder {
 	}
 
 	/**
-	 * Versucht, die überschüssigen Bytes am Ende eines V773-V776-Chunk-Pakets zu parsen.
-	 * In manchen Protokollversionen folgen nach den Standard-Lichtdaten:
-	 * - Eine "initialized light mask" als zusätzliches BitSet
-	 * - Eine entsprechende Licht-Array-Liste
-	 * Das genaue Format wird hier tolerant geparst (kein Fehler bei Mismatch).
+	 * Parst strikt die alten Licht-Initialisierungsdaten (V773–V776) am Paketende.
+	 * Empirisch bestätigte Struktur (H2-Scan gegen echte Server-Pakete, 2026-12-05):
+	 *   pre-Bytes (variable Masken, 21–29 B) + VarInt(sk) + sk×(VarInt(2048)+2048 B)
+	 *   + VarInt(bk) + bk×(VarInt(2048)+2048 B).
+	 * Lehnt Pakete ab, die kein konsistentes Format aufweisen (truncated / corrupt).
 	 */
 	private static void parseOldLightTail(final PacketReader r, final int protocol) throws ProtocolException {
 		if (r.remaining() == 0) return;
-		// Versuche: VarInt (Array-Count) + N × byte[2048]
-		int count = r.readNonNegativeVarInt("old light tail count");
-		if (count > MAX_LIGHT_ARRAYS || (long) count * LIGHT_ARRAY_SIZE > r.remaining()) {
-			throw new ProtocolException("implausible tail count " + count);
+		byte[] data = r.readBytes(r.remaining());
+		int pre = scanOldLightPre(data);
+		if (pre < 0) {
+			throw new ProtocolException("old light tail: kein H2-konsistentes Format in " + data.length + " Bytes");
 		}
-		for (int i = 0; i < count; i++) {
-			r.skip(LIGHT_ARRAY_SIZE);
-		}
-		// Optionale zweite Liste
-		if (r.remaining() >= 1) {
-			int count2 = r.readNonNegativeVarInt("old light tail count2");
-			if (count2 > MAX_LIGHT_ARRAYS || (long) count2 * LIGHT_ARRAY_SIZE > r.remaining()) {
-				throw new ProtocolException("implausible tail count2 " + count2);
-			}
-			for (int i = 0; i < count2; i++) {
-				r.skip(LIGHT_ARRAY_SIZE);
+		PacketReader tr = new PacketReader(data);
+		tr.skip(pre);
+		int sk = tr.readNonNegativeVarInt("sky init count");
+		for (int i = 0; i < sk; i++) {
+			byte[] arr = tr.readByteArray(LIGHT_ARRAY_SIZE);
+			if (arr.length != LIGHT_ARRAY_SIZE) {
+				throw new ProtocolException("sky init array " + i + ": " + arr.length + " B, erwartet " + LIGHT_ARRAY_SIZE);
 			}
 		}
+		int bk = tr.readNonNegativeVarInt("block init count");
+		for (int i = 0; i < bk; i++) {
+			byte[] arr = tr.readByteArray(LIGHT_ARRAY_SIZE);
+			if (arr.length != LIGHT_ARRAY_SIZE) {
+				throw new ProtocolException("block init array " + i + ": " + arr.length + " B, erwartet " + LIGHT_ARRAY_SIZE);
+			}
+		}
+		if (tr.remaining() != 0) {
+			throw new ProtocolException("old light tail: " + tr.remaining() + " Restbytes nach Parse");
+		}
+	}
+
+	/**
+	 * H2-Scanner: findet die pre-Größe der alten Licht-Initialisierungsdaten.
+	 * Sucht pre∈[0..50] mit: data[pre..] = VarInt(sk)+sk×2050+VarInt(bk)+bk×2050 = data.length.
+	 * Bei sk&gt;0 muss das erste Array mit VarInt(2048)=0x80 0x10 beginnen.
+	 */
+	private static int scanOldLightPre(final byte[] data) {
+		int len = data.length;
+		outer:
+		for (int pre = 0; pre <= Math.min(50, len - 1); pre++) {
+			int p = pre, sk = 0, shift = 0;
+			while (p < len) {
+				int b = data[p++] & 0xFF;
+				sk |= (b & 0x7F) << shift;
+				if ((b & 0x80) == 0) break;
+				shift += 7;
+				if (shift >= 35) continue outer;
+			}
+			if (sk < 0 || sk > MAX_LIGHT_ARRAYS) continue;
+			if (sk > 0 && (p >= len - 1 || (data[p] & 0xFF) != 0x80 || (data[p + 1] & 0xFF) != 0x10)) continue;
+			long afterSky = (long) p + (long) sk * 2050;
+			if (afterSky > len) continue;
+			int q = (int) afterSky, bk = 0;
+			shift = 0;
+			while (q < len) {
+				int b = data[q++] & 0xFF;
+				bk |= (b & 0x7F) << shift;
+				if ((b & 0x80) == 0) break;
+				shift += 7;
+				if (shift >= 35) continue outer;
+			}
+			if (bk < 0 || bk > MAX_LIGHT_ARRAYS) continue;
+			if ((long) q + (long) bk * 2050 == len) return pre;
+		}
+		return -1;
 	}
 
 	/** Schreibt Analyse-Ergebnisse für einen V773–V776-Chunk-Paket in das System-Log. */

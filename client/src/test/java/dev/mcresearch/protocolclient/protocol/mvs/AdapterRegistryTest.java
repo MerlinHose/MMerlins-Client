@@ -34,10 +34,15 @@ class AdapterRegistryTest {
     }
 
     @Test
+    void v772IsSupported() {
+        assertTrue(AdapterRegistry.isSupported(772));
+    }
+
+    @Test
     void unknownProtocolNotSupported() {
         assertFalse(AdapterRegistry.isSupported(0));
         assertFalse(AdapterRegistry.isSupported(764));
-        assertFalse(AdapterRegistry.isSupported(772));
+        assertFalse(AdapterRegistry.isSupported(771));
         assertFalse(AdapterRegistry.isSupported(778));
     }
 
@@ -131,7 +136,22 @@ class AdapterRegistryTest {
     }
 
     @Test
-    void allContainsV773ToV777() {
+    void v772AdapterHasCorrectVersion() {
+        ProtocolAdapter adapter = AdapterRegistry.forProtocolOrThrow(772);
+        assertEquals(ProtocolVersion.V772, adapter.version());
+        assertEquals(772, adapter.version().number());
+        assertNotNull(adapter.packetRegistry());
+    }
+
+    @Test
+    void v772PacketRegistryHas244Packets() {
+        ProtocolAdapter adapter = AdapterRegistry.forProtocolOrThrow(772);
+        assertEquals(244, adapter.packetRegistry().size());
+    }
+
+    @Test
+    void allContainsV772ToV777() {
+        assertTrue(AdapterRegistry.all().containsKey(772));
         assertTrue(AdapterRegistry.all().containsKey(773));
         assertTrue(AdapterRegistry.all().containsKey(774));
         assertTrue(AdapterRegistry.all().containsKey(775));
