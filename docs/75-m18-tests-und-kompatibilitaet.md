@@ -1,10 +1,10 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-04
+## Stand: 2026-12-05
 
 ---
 
-## MVS-Integrationstests (Phase 6)
+## MVS-Integrationstests (MvsV776IntegrationTest, 5/5 bestanden, 2026-12-05)
 
 Testklasse: `MvsV776IntegrationTest` (Tag: `integration`, Port 25566)
 
@@ -13,6 +13,8 @@ Testklasse: `MvsV776IntegrationTest` (Tag: `integration`, Port 25566)
 | Test A1 – Status-Ping | `statusQueryDetectsProtocol776()` | BESTANDEN | < 1 s |
 | Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV776Adapter()` | BESTANDEN | < 1 s |
 | Test B – Login | `loginWithProtocol776Succeeds()` | BESTANDEN | ca. 10 s |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect776()` | BESTANDEN | ca. 20 s |
+| Test D – Bewegung | `movementAcceptedByServer776()` | BESTANDEN | ca. 5 s |
 
 Aktivierung: `./gradlew test -PintegrationTest`
 
@@ -42,11 +44,28 @@ assertEquals(776, det.protocol());
 ### Test B – Login
 
 Verbindet zum 26.2-Server mit `ProtocolAdapterV776.packetRegistry()` und
-`ClientSession.run(776)`. Verifies that:
-- Kein Fehler auftritt (kein `Connection reset`, kein `ProtocolException`)
-- Der PLAY-Zustand erreicht wird
+`ClientSession.run(776)`. Prüft:
+- Kein Fehler (kein `Connection reset`, kein `ProtocolException`)
+- Der PLAY-Zustand wird erreicht
 
 Sessionparameter: `playDuration = 10 s`, `acceptKnownPacks = false` (Registrydaten als NBT).
+
+### Test C – Stabile Session und kontrollierter Disconnect
+
+20-sekündige Verbindung in PLAY-Zustand. Prüft:
+- `reachedPlay()` und kein Server-Kick
+- `timeInPlay >= 18 s`
+- `teleportsAccepted >= 1` (Spawn-Teleport akzeptiert)
+- `ticksSent >= 300` (Tick-Heartbeat funktioniert)
+
+### Test D – Bewegungsannahme
+
+Verbindet, wartet auf Bewegungsbereitschaft, führt zwei Bewegungen aus:
+- `move(-2, 0, 0)` (seitlich)
+- `move(0, 0, 1.5)` (vorwärts)
+
+Prüft: `correctedByServer() == false` (Server akzeptiert Positionen ohne Korrektur),
+`corrections() == 0`.
 
 ---
 
@@ -64,25 +83,42 @@ Testklasse: `AdapterRegistryTest` (Tag: kein, läuft immer)
 
 ---
 
-## Regressionstest (Phase 7)
+## Regressionstest (M18.1, 2026-12-05)
 
 Nach der MVS-Implementierung wurde der vollständige M1–M18-Regressionstest gegen
 den lokalen 26.3-Server ausgeführt (Ergebnis: docs/74).
 
+V777 (LocalServerIntegrationTest): 3/3 BESTANDEN (2026-12-05 08:29–08:30).
+
 ---
 
-## Bekannte Einschränkungen für Protokoll 776
+## Unterstützte Funktionen V776 (nachgewiesen)
+
+| Feature | Status | Nachweis |
+|---|---|---|
+| Status-Ping | Funktioniert | Test A1 |
+| Versionserkennung (ServerVersionDetector) | Funktioniert | Test A2 |
+| Login und Configuration-Phase | Funktioniert | Test B, C |
+| PLAY-Zustand (Weltbeitritt) | Funktioniert | Test B, C, D |
+| Keep-Alive (Heartbeat) | Funktioniert | Test C (implicit: timeInPlay 20 s) |
+| Teleportannahme (Spawn) | Funktioniert | Test C (`teleportsAccepted >= 1`) |
+| Spielerbewegung (serverbound) | Funktioniert | Test D (keine Korrekturen) |
+| Tick-Heartbeat | Funktioniert | Test C (`ticksSent >= 300`) |
+| Kontrollierter Disconnect | Funktioniert | Test C |
+
+## Nicht unterstützte / nicht getestete Funktionen V776
 
 | Feature | Status | Grund |
 |---|---|---|
-| Login, Konfiguration, PLAY-Zustand | Voll funktionsfähig | Paketformat identisch |
-| Inventar, Gesundheit, Hunger | Voll funktionsfähig | Paketformat identisch |
 | Chunk-Darstellung | Deaktiviert (Skipped) | Lichtdatenformat geändert |
 | Lichtaktualisierungen | Deaktiviert (Skipped) | Format geändert |
-| Entity-Positionsverfolgung | Deaktiviert (Skipped) | VecDelta-Format geändert |
-| Entity-Rotationsbewegung | Deaktiviert (Skipped) | Feldreihenfolge geändert (777: onGround zuerst) |
+| Entity-Positionsverfolgung (pos/pos_rot) | Deaktiviert (Skipped) | VecDelta-Format geändert |
+| Entity-Rotationsbewegung (rot) | Deaktiviert (Skipped) | Feldreihenfolge geändert |
 | Entity-Positionssynchronisation | Deaktiviert (Skipped) | PositionPath-Format geändert |
-| Survival-Gameplay (Bewegung, Abbau, Inventar) | Grundfunktionen vorhanden | Bewegungspakete nach Skipped |
+| Inventar (GUI, Hotbar, Craft) | Nicht getestet | Testklasse fehlt |
+| Blockinteraktion | Nicht getestet | Testklasse fehlt |
+| Kampf | Nicht getestet | Testklasse fehlt |
+| Reconnect nach Trennung | Nicht getestet | Testklasse fehlt |
 
 ---
 
@@ -92,5 +128,5 @@ den lokalen 26.3-Server ausgeführt (Ergebnis: docs/74).
 |---|---|---|
 | Einheit | `AdapterRegistryTest` | 5 |
 | Einheit | `ProtocolVersionTest` | (Phase 1) |
-| Integration | `MvsV776IntegrationTest` | 3 |
-| Integration | `LocalServerIntegrationTest` (26.3) | Vollregression |
+| Integration V776 | `MvsV776IntegrationTest` | 5 |
+| Integration V777 | `LocalServerIntegrationTest` (26.3) | 3 (Vollregression) |

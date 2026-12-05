@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-04 (aktualisiert: Phase 6 abgeschlossen)
+## Stand: 2026-12-05 (aktualisiert: M18.1 – V776 erweiterter Test, V777-Vollregression)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -31,23 +31,25 @@ Legende:
 | 773 | 1.21.9–1.21.10 | — | Nicht untersucht |
 | 774 | 1.21.11 | — | Nicht untersucht |
 | 775 | 26.1.x | — | Nicht untersucht |
-| **776** | **26.2** | **ProtocolAdapterV776** | **Login funktioniert (Phase 6 bestanden, 2026-12-04)** |
-| **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden** |
+| **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
+| **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
 
 ---
 
-## Protokoll 776 (Minecraft 26.2) – Abgeschlossen (Phase 6, 2026-12-04)
+## Protokoll 776 (Minecraft 26.2) – M18.1 abgeschlossen (2026-12-05)
 
 Paket-ID-Tabelle (`packets-776.txt`) erzeugt aus dem Datengenerator von Minecraft 26.2.
 Adapter `ProtocolAdapterV776` implementiert und gegen lokalen 26.2-Server getestet (Port 25566).
 
-### Phase 6 – Testergebnisse
+### Testergebnisse (5/5 bestanden, 2026-12-05)
 
 | Test | Beschreibung | Ergebnis |
 |---|---|---|
 | Test A1 | Status-Ping: Protokoll 776 erkannt | BESTANDEN |
 | Test A2 | ServerVersionDetector: V776-Adapter ausgewählt | BESTANDEN |
-| Test B | Login: Handshake bis PLAY-Zustand | BESTANDEN |
+| Test B | Login: Handshake bis PLAY-Zustand (10 s) | BESTANDEN |
+| Test C | Stabiler PLAY-Zustand 20 s, kontrollierter Disconnect | BESTANDEN |
+| Test D | Bewegungsannahme (Move-Pakete vom Server akzeptiert) | BESTANDEN |
 
 ### Entdeckte Protokollunterschiede 776 → 777
 
@@ -61,6 +63,7 @@ Vollständige Dokumentation der Unterschiede: docs/73.
 | `play:move_entity_pos/pos_rot` | 776: Short-Delta; 777: VecDelta mit Schritten |
 | `play:entity_position_sync` | 776: anderes PositionPath-Format |
 | `play:accept_teleportation` (serverbound) | 776: nur VarInt-ID; 777: ID + Position (32 Byte) |
+| `play:move_entity_rot` | 776: yRot/xRot/onGround; 777: onGround/yRot/xRot |
 
 ---
 

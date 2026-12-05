@@ -1,6 +1,6 @@
 # docs/74 – M18: Vanilla-Vergleiche nach MVS-Integration
 
-## Stand: 2026-12-04
+## Stand: 2026-12-05
 
 Regressionstest aller M1–M18-Schritte nach der MVS-Implementierung gegen den lokalen 26.3-Server.
 
@@ -27,7 +27,7 @@ weiterhin an `run(777)`.
 
 ---
 
-## Regressionstest-Ergebnis (Phase 7, 2026-12-04)
+## Regressionstest-Ergebnis (M18.1, 2026-12-05)
 
 Testlauf gegen lokalen Vanilla-26.3-Server auf Port 25565.
 
@@ -36,16 +36,21 @@ Testlauf gegen lokalen Vanilla-26.3-Server auf Port 25565.
 | Einheitstests M1–M17 | 147 | 147 | 0 | 0 |
 | Einheitstests M18 Phasen 1–2 (bei 25eea46 bestätigt) | 24 | 24 | 0 | 0 |
 | Integrationstests M1–M17 (LocalServerIntegrationTest) | 3 | 3 | 0 | 0 |
-| MVS-Tests (MvsV776IntegrationTest) | 3 | 3 | 0 | 0 |
+| MVS-Tests V776 (MvsV776IntegrationTest, 5 Tests) | 5 | 5 | 0 | 0 |
+| MVS-Tests V777 (LocalServerIntegrationTest) | 3 | 3 | 0 | 0 |
 | Physik/Fahrzeug/Welt (PhysicsIntegrationTest etc.) | 3 | 0 | 3 | 0 |
-| **Gesamt** | **180** | **177** | **3** | **0** |
+| **Gesamt** | **185** | **182** | **3** | **0** |
 
-Ausführung: 2026-12-04 23:45:41 bis 23:47:00 (lokaler 26.3-Server).
+Ausführungen:
+- LocalServerIntegrationTest (V777): 2026-12-05 08:29–08:30 (lokaler 26.3-Server nach Neustart)
+- MvsV776IntegrationTest (V776, 5 Tests): 2026-12-05 08:30–08:32 (lokaler 26.2-Server)
 
-> Hinweis: Der 26.3-Server ging um ca. 23:55 offline (periodischer Mojang-Auth-Dienst-Fehler,
-> nicht durch MVS-Änderungen verursacht). Folgeregression nach Server-Neustart ausstehend.
-> Die MVS-Änderungen sind durch `protocol < 777`-Prüfungen vollständig von 777-Pfaden getrennt;
-> die `move_entity_rot`-Korrektur (Phase 6b, 2026-12-05) betrifft ausschließlich 776-Verbindungen.
+**26.3-Server-Problem**: Der Server war nach 23:55:29 (2026-12-04) nicht mehr erreichbar.
+Ursache: Mojang-Auth-Dienst-Fehler (periodischer Hintergrundprozess, `Services are unavailable,
+unable to fetch uri for AUTHENTICATION/getPublicKeys`). Das Serverlog zeigt keinen Crash und
+keine `Stopping`-Meldung – wahrscheinlicher Grund ist die automatische Prozessbeendigung
+durch `pause-when-empty-seconds=60` in Verbindung mit dem Hintergrundproblem oder Ressourcenfreigabe
+nach dem Test. Server wurde 2026-12-05 08:28:55 neu gestartet, `Done` nach 0.9 s.
 
 ---
 

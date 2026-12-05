@@ -89,4 +89,55 @@ class MvsV776IntegrationTest {
             assertTrue(result.reachedPlay(), "Play-Zustand muss erreicht werden (tatsächlich: " + result.outcome() + ")");
         }
     }
+
+    /** Test C – Stabiler PLAY-Zustand und kontrollierter Disconnect (20 s). */
+    @Test
+    void stableSessionAndControlledDisconnect776() throws Exception {
+        ProtocolAdapter adapter = AdapterRegistry.forProtocolOrThrow(776);
+        SessionConfig c = new SessionConfig(
+            "127.0.0.1", PORT, "MvsBotV776c", 2,
+            Duration.ofSeconds(20), false, "mcresearch-mvs-test",
+            9f, Duration.ofSeconds(5), SessionConfig.DEFAULT_READ_TIMEOUT,
+            Path.of("build", "mvs-776-stable.log"));
+        try (PacketLog log = PacketLog.open(c.packetLog())) {
+            Connection conn = Connection.open(address, PORT, 5000, 60000, log, adapter.packetRegistry());
+            ClientSession session = new ClientSession(conn, c);
+            CompletableFuture<ClientSession.Result> future = CompletableFuture.supplyAsync(() -> session.run(776));
+            ClientSession.Result result = future.get(90, TimeUnit.SECONDS);
+            assertNull(result.error(), "Kein Fehler: " + result.error());
+            assertNull(result.serverDisconnectReason(), "Kein Server-Kick: " + result.serverDisconnectReason());
+            assertTrue(result.reachedPlay(), "PLAY erreicht: " + result.outcome());
+            assertTrue(result.timeInPlay().toSeconds() >= 18, "Zeit in PLAY: " + result.timeInPlay());
+            assertTrue(result.stats().teleportsAccepted() >= 1, "Teleport: " + result.stats().teleportsAccepted());
+            assertTrue(result.stats().ticksSent() >= 300, "Ticks: " + result.stats().ticksSent());
+        }
+    }
+
+    /** Test D – Bewegungsannahme durch 26.2-Server (Move-Pakete werden akzeptiert). */
+    @Test
+    void movementAcceptedByServer776() throws Exception {
+        ProtocolAdapter adapter = AdapterRegistry.forProtocolOrThrow(776);
+        SessionConfig c = new SessionConfig(
+            "127.0.0.1", PORT, "MvsBotV776m", 2,
+            Duration.ZERO, false, "mcresearch-mvs-test",
+            9f, Duration.ofSeconds(5), SessionConfig.DEFAULT_READ_TIMEOUT,
+            Path.of("build", "mvs-776-move.log"));
+        try (PacketLog log = PacketLog.open(c.packetLog())) {
+            Connection conn = Connection.open(address, PORT, 5000, 30000, log, adapter.packetRegistry());
+            ClientSession session = new ClientSession(conn, c);
+            CompletableFuture<ClientSession.Result> future = CompletableFuture.supplyAsync(() -> session.run(776));
+            for (int i = 0; i < 200 && !session.movement().ready(); i++) {
+                Thread.sleep(50);
+            }
+            assertTrue(session.movement().ready(), "Bewegungssteuerung nicht bereit");
+            var move1 = session.movement().move(-2, 0, 0).get(30, TimeUnit.SECONDS);
+            var move2 = session.movement().move(0, 0, 1.5).get(30, TimeUnit.SECONDS);
+            assertFalse(move1.correctedByServer(), "Move 1 vom Server korrigiert: " + move1);
+            assertFalse(move2.correctedByServer(), "Move 2 vom Server korrigiert: " + move2);
+            assertEquals(0, session.movement().corrections(), "Keine Korrekturen erwartet");
+            session.requestStop("mvs-776-move test done");
+            ClientSession.Result result = future.get(30, TimeUnit.SECONDS);
+            assertNull(result.error(), "Kein Fehler: " + result.error());
+        }
+    }
 }
