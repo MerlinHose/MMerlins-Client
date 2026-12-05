@@ -1,6 +1,6 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-06 (Einheitstests: 669/669 bestanden; V770 Integration ausstehend)
+## Stand: 2026-12-06 (Einheitstests 669/669; V771-V776 Regression 30/30; V770+V777 ausstehend)
 
 ---
 
@@ -284,6 +284,34 @@ Nach der MVS-Implementierung wurde der vollständige M1–M18-Regressionstest ge
 den lokalen 26.3-Server ausgeführt (Ergebnis: docs/74).
 
 V777 (LocalServerIntegrationTest): 3/3 BESTANDEN (2026-12-05 08:29–08:30).
+
+---
+
+## M18 Teil B+C Regression (2026-12-06) – BlockState-Übersetzungsschicht
+
+Nach Einführung der BlockState-Übersetzungsschicht (V770–V776 → V777) werden alle V771–V777
+Integrationstests erneut ausgeführt, um Regressionssicherheit nachzuweisen.
+
+### V771–V776 Vollregression (2026-12-06 00:02–00:05) – 30/30 BESTANDEN
+
+| Test-Klasse | Server | Tests | Status |
+|---|---|---|---|
+| `MvsV771IntegrationTest` | port 25572 (1.21.6) | 5 | **5/5 BESTANDEN** |
+| `MvsV772IntegrationTest` | port 25571 (1.21.8) | 5 | **5/5 BESTANDEN** |
+| `MvsV773IntegrationTest` | port 25569 (1.21.10) | 5 | **5/5 BESTANDEN** |
+| `MvsV773v1219IntegrationTest` | port 25570 (1.21.9) | 3 | **3 ÜBERSPRUNGEN** (Server nicht aktiv) |
+| `MvsV774IntegrationTest` | port 25568 (1.21.11) | 5 | **5/5 BESTANDEN** |
+| `MvsV775IntegrationTest` | port 25567 (26.1.2) | 5 | **5/5 BESTANDEN** |
+| `MvsV776IntegrationTest` | port 25566 (26.2) | 5 | **5/5 BESTANDEN** |
+
+**Ergebnis:** 30/30 bestanden, 3 übersprungen (kein 1.21.9-Server), 0 Fehlschläge.
+BUILD SUCCESSFUL in 3m 17s. BlockState-Übersetzungsschicht verursacht keine Regression.
+
+### V770 Integration (port 25573, ausstehend)
+Warte auf ≥ 6.800 MB freier RAM zum Start des 1.21.5-Servers.
+
+### V777 Regression (port 25565, ausstehend)
+Warte auf ≥ 6.800 MB freier RAM zum Start des 26.3-Servers.
 
 ---
 

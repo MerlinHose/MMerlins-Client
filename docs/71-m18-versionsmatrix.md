@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18 Protokoll 770 implementiert, BlockState-Übersetzung)
+## Stand: 2026-12-06 (Einheitstests 669/669 bestanden; V770 Integration ausstehend, Regression V771-V776 läuft)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
