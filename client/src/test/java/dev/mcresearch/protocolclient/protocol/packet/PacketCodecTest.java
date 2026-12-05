@@ -144,6 +144,28 @@ class PacketCodecTest {
 		assertThrows(ProtocolException.class, () -> ClientboundDecoder.decode(raw(ProtocolState.LOGIN, "minecraft:login_finished", truncated)));
 	}
 
+	/** V774/V775: login_finished ohne Session-UUID (protocol < 776). */
+	@Test
+	void loginFinishedV775DecodesWithoutSessionId() throws ProtocolException {
+		UUID id = GameProfile.offlineUuid("MvsBotV775");
+		byte[] body = new PacketWriter().writeUuid(id).writeString("MvsBotV775", 16).writeVarInt(0).toByteArray();
+		Clientbound.LoginFinished p = assertInstanceOf(Clientbound.LoginFinished.class,
+			ClientboundDecoder.decode(raw(ProtocolState.LOGIN, "minecraft:login_finished", body), 775));
+		assertEquals(id, p.profile().id());
+		assertEquals("MvsBotV775", p.profile().name());
+		assertNull(p.sessionId(), "V775 hat keine Session-UUID");
+	}
+
+	/** V775: angehängte UUID wird als unerwartetes Trailing-Byte abgelehnt. */
+	@Test
+	void loginFinishedV775RejectsTrailingUuid() {
+		UUID id = GameProfile.offlineUuid("MvsBotV775");
+		byte[] body = new PacketWriter().writeUuid(id).writeString("MvsBotV775", 16).writeVarInt(0).writeUuid(new UUID(0, 0)).toByteArray();
+		assertThrows(ProtocolException.class,
+			() -> ClientboundDecoder.decode(raw(ProtocolState.LOGIN, "minecraft:login_finished", body), 775),
+			"Überschüssige UUID muss abgelehnt werden");
+	}
+
 	@Test
 	void trailingBytesInKnownPacketRejected() {
 		byte[] body = new PacketWriter().writeLong(1).writeByte(0).toByteArray();

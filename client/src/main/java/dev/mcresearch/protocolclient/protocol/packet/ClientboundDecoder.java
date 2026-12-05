@@ -65,8 +65,8 @@ public final class ClientboundDecoder {
 				}
 				case "minecraft:login_finished" -> {
 					GameProfile gp = gameProfile(r);
-					// 776+: enthält zusätzliche Session-UUID; in 775 fehlt dieses Feld
-					java.util.UUID sessionId = r.remaining() >= 16 ? r.readUuid() : null;
+					// 776+: Session-UUID vorhanden (45 B); 774/775: nicht vorhanden (29 B)
+					java.util.UUID sessionId = protocol >= 776 ? r.readUuid() : null;
 					yield new Clientbound.LoginFinished(gp, sessionId);
 				}
 				case "minecraft:login_compression" -> new Clientbound.LoginCompression(r.readVarInt());
@@ -166,7 +166,7 @@ public final class ClientboundDecoder {
 					itemPacket(name, r);
 				case "minecraft:player_abilities" -> new Clientbound.PlayerAbilities(r.readByte(), r.readFloat(), r.readFloat());
 				case "minecraft:game_event" -> new Clientbound.GameEvent(r.readUnsignedByte(), r.readFloat());
-				case "minecraft:set_time" -> setTime(r);
+				case "minecraft:set_time" -> setTime(r, protocol);
 				case "minecraft:level_event" -> {
 					int type = r.readInt();
 					long pos = r.readLong();
@@ -334,9 +334,15 @@ public final class ClientboundDecoder {
 		return new Clientbound.LevelParticles(type, t.name(), blockState, override, always, x, y, z, dx, dy, dz, sx, sy, sz, count, rnd);
 	}
 
-	/** M12: {@code set_time} = long Spielzeit, Map (VarInt-Anzahl; Uhr-Registry-ID VarInt → VarLong Ticks, float Bruchteil, float Rate). */
-	private static Clientbound setTime(final PacketReader r) throws ProtocolException {
+	/** M12: {@code set_time}. 775+: worldAge + Map(Uhr-ID→VarLong/float/float). 774: worldAge + dayTime(long) + tickFrozen(bool). */
+	private static Clientbound setTime(final PacketReader r, final int protocol) throws ProtocolException {
 		long gameTime = r.readLong();
+		if (protocol < 775) {
+			// 774: worldAge + timeOfDay + tickFrozen; dayTime/frozen werden nicht weiterverwendet
+			r.readLong(); // timeOfDay
+			r.readBoolean(); // tickFrozen
+			return new Clientbound.SetTime(gameTime, List.of());
+		}
 		int n = r.readCount(64, 7, "clocks");
 		List<Clientbound.ClockUpdate> clocks = new ArrayList<>(n);
 		for (int i = 0; i < n; i++) {

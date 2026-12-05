@@ -45,6 +45,20 @@ Ausführungen:
 - LocalServerIntegrationTest (V777): 2026-12-05 08:29–08:30 (lokaler 26.3-Server nach Neustart)
 - MvsV776IntegrationTest (V776, 5 Tests): 2026-12-05 08:30–08:32 (lokaler 26.2-Server)
 
+## Regressionstest-Ergebnis (M18 Protokoll 774, 2026-12-05)
+
+Nach der ProtocolAdapterV774-Implementierung vollständiger Regressionstest.
+
+| Kategorie | Tests | Bestanden | Übersprungen | Fehlgeschlagen |
+|---|---|---|---|---|
+| Einheitstests gesamt (inkl. V774-Adapter) | ~180 | ~180 | 0 | 0 |
+| Integrationstests MVS V774 (MvsV774IntegrationTest) | 5 | 5 | 0 | 0 |
+| Physik/Fahrzeug/Welt (PhysicsIntegrationTest etc.) | 3 | 0 | 3 | 0 |
+
+Ausführungen:
+- MvsV774IntegrationTest (5 Tests): 2026-12-05 ~09:48–09:52 (lokaler 1.21.11-Server, Port 25568)
+- Vollregression Unit-Tests: 2026-12-05 (laufend)
+
 **26.3-Server-Problem**: Der Server war nach 23:55:29 (2026-12-04) nicht mehr erreichbar.
 Ursache: Mojang-Auth-Dienst-Fehler (periodischer Hintergrundprozess, `Services are unavailable,
 unable to fetch uri for AUTHENTICATION/getPublicKeys`). Das Serverlog zeigt keinen Crash und

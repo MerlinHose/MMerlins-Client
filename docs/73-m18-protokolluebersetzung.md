@@ -1,8 +1,54 @@
 # docs/73 – M18: Protokollunterschiede 776 → 777
 
-## Stand: 2026-12-04
+## Stand: 2026-12-05
 
-Empirisch ermittelte Unterschiede zwischen Protokoll 776 (Minecraft 26.2) und 777 (Minecraft 26.3).
+Enthält empirisch ermittelte Unterschiede für alle unterstützten Protokollübergänge:
+- Protokoll 774 → 775 (Minecraft 1.21.11 → 26.1.x)
+- Protokoll 776 → 777 (Minecraft 26.2 → 26.3)
+
+---
+
+## Protokoll 774 → 775 (Minecraft 1.21.11 → 26.1.x)
+
+### 1. `play:set_time` – Format komplett geändert
+
+**Protokoll 775+:** worldAge(long) + Map(VarInt-Anzahl; Uhr-Registry-ID VarInt → VarLong ticks, float fraction, float rate)
+
+**Protokoll 774:** worldAge(long) + timeOfDay(long) + tickFrozen(bool) = 17 Byte
+
+**Symptom ohne Fix:** `Packet minecraft:set_time has 8 unexpected trailing bytes`
+(worldAge gelesen; erstes Byte von timeOfDay als VarInt=0 interpretiert → 0 Einträge gelesen; 7 restliche Bytes von timeOfDay + 1 Byte tickFrozen = 8 Bytes übrig)
+
+**Fix:** `ClientboundDecoder.setTime(PacketReader, int protocol)`:
+```java
+if (protocol < 775) {
+    r.readLong(); // timeOfDay
+    r.readBoolean(); // tickFrozen
+    return new Clientbound.SetTime(gameTime, List.of());
+}
+```
+
+### 2. Neue Pakete in 775 (nicht in 774)
+
+774 hat 251 Pakete; 775 hat 256 Pakete. Die 5 neuen Pakete in 775:
+
+| Paket | Richtung | ID in 775 |
+|---|---|---|
+| `attack` | play serverbound | 1 |
+| `set_game_rule` | play serverbound | 57 |
+| `spectate_entity` | play serverbound | 62 |
+| `game_rule_values` | play clientbound | 39 |
+| `low_disk_space_warning` | play clientbound | 50 |
+
+Alle anderen Paketnamen aus 774 sind in 775 erhalten; ihre IDs haben sich durch Einfügeverschiebungen geändert.
+Die `PacketRegistry`-Klasse liest IDs aus den versionsspezifischen Tabellen (`packets-774.txt`, `packets-775.txt`),
+daher sind keine manuellen ID-Übersetzungen nötig.
+
+---
+
+## Protokoll 776 → 777 (Minecraft 26.2 → 26.3)
+
+Empirisch ermittelte Unterschiede.
 Methode: Verbindung zum lokalen 26.2-Server; Vergleich der Paketbytes mit dem 777-Dekoder.
 
 ---

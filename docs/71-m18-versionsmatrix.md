@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18 Phase 9 – Protokoll 775 abgeschlossen)
+## Stand: 2026-12-05 (aktualisiert: M18 Phase 9 – Protokoll 774 abgeschlossen)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -29,11 +29,42 @@ Legende:
 | 771 | 1.21.6 | — | Nicht untersucht |
 | 772 | 1.21.7–1.21.8 | — | Nicht untersucht |
 | 773 | 1.21.9–1.21.10 | — | Nicht untersucht |
-| 774 | 1.21.11 | — | Nicht untersucht |
+| **774** | **1.21.11** | **ProtocolAdapterV774** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **775** | **26.1, 26.1.1, 26.1.2** | **ProtocolAdapterV775** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
 | 1073742172 *(Snapshot)* | 26.4 Snapshot 10 | — | Analysiert (264 Pakete, Protokollvergleich, kein Adapter, 2026-12-05) |
+
+---
+
+## Protokoll 774 (Minecraft 1.21.11) – M18 abgeschlossen (2026-12-05)
+
+Paket-ID-Tabelle (`packets-774.txt`) erzeugt aus dem Datengenerator von Minecraft 1.21.11.
+Adapter `ProtocolAdapterV774` implementiert und gegen lokalen 1.21.11-Server getestet (Port 25568).
+
+### Testergebnisse (5/5 bestanden, 2026-12-05)
+
+| Test | Beschreibung | Ergebnis |
+|---|---|---|
+| Test A1 | Status-Ping: Protokoll 774 erkannt | BESTANDEN |
+| Test A2 | ServerVersionDetector: V774-Adapter ausgewählt | BESTANDEN |
+| Test B | Login: Handshake bis PLAY-Zustand (10 s) | BESTANDEN |
+| Test C | Stabiler PLAY-Zustand 20 s, kontrollierter Disconnect | BESTANDEN |
+| Test D | Bewegungsannahme (Move-Pakete vom Server akzeptiert) | BESTANDEN |
+
+### Entdeckte Protokollunterschiede 774 → 775
+
+| Paket | Unterschied |
+|---|---|
+| `play:set_time` | 774: worldAge(long) + timeOfDay(long) + tickFrozen(bool) = 17 B; 775+: worldAge + Map(Uhr-IDs) |
+| `play:set_time` (Uhr-Map) | 774: kein Uhr-Map-Feld; 775+: VarInt-Anzahl + Einträge(VarInt, VarLong, float, float) |
+| `play serverbound`: `attack` (ID 1) | Neu in 775 (nicht in 774) |
+| `play serverbound`: `set_game_rule` (ID 57) | Neu in 775 (nicht in 774) |
+| `play serverbound`: `spectate_entity` (ID 62) | Neu in 775 (nicht in 774) |
+| `play clientbound`: `game_rule_values` (ID 39) | Neu in 775 (nicht in 774) |
+| `play clientbound`: `low_disk_space_warning` (ID 50) | Neu in 775 (nicht in 774) |
+
+Vollständige Paket-ID-Verschiebung durch die 5 neuen Pakete in 775; alle Paketnamen aus 774 sind in 775 erhalten.
 
 ---
 

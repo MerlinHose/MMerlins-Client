@@ -1,6 +1,37 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-05
+## Stand: 2026-12-05 (aktualisiert: Protokoll 774 abgeschlossen)
+
+---
+
+## MVS-Integrationstests V774 (MvsV774IntegrationTest, 5/5 bestanden, 2026-12-05)
+
+Testklasse: `MvsV774IntegrationTest` (Tag: `integration`, Port 25568)
+
+| Test | Methode | Ergebnis | Dauer |
+|---|---|---|---|
+| Test A1 – Status-Ping | `statusQueryDetectsProtocol774()` | BESTANDEN | < 1 s |
+| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV774Adapter()` | BESTANDEN | < 1 s |
+| Test B – Login | `loginWithProtocol774Succeeds()` | BESTANDEN | ca. 10 s |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect774()` | BESTANDEN | ca. 20 s |
+| Test D – Bewegung | `movementAcceptedByServer774()` | BESTANDEN | ca. 5 s |
+
+Aktivierung: `./gradlew test -PintegrationTest`
+
+### Unterstützte Funktionen V774 (nachgewiesen)
+
+| Feature | Status | Nachweis |
+|---|---|---|
+| Status-Ping | Funktioniert | Test A1 |
+| Versionserkennung (ServerVersionDetector) | Funktioniert | Test A2 |
+| Login und Configuration-Phase | Funktioniert | Test B, C |
+| PLAY-Zustand (Weltbeitritt) | Funktioniert | Test B, C, D |
+| Keep-Alive (Heartbeat) | Funktioniert | Test C (implicit: timeInPlay 20 s) |
+| Teleportannahme (Spawn) | Funktioniert | Test C (`teleportsAccepted >= 1`) |
+| Spielerbewegung (serverbound) | Funktioniert | Test D (keine Korrekturen) |
+| Tick-Heartbeat | Funktioniert | Test C (`ticksSent >= 300`) |
+| Kontrollierter Disconnect | Funktioniert | Test C |
+| `set_time` (altes Format) | Funktioniert | Test C (kein ProtocolException) |
 
 ---
 
@@ -75,11 +106,20 @@ Testklasse: `AdapterRegistryTest` (Tag: kein, läuft immer)
 
 | Test | Ergebnis |
 |---|---|
-| `isSupported_777_true` | BESTANDEN |
-| `isSupported_776_true` | BESTANDEN |
-| `isSupported_775_false` | BESTANDEN |
-| `forProtocolOrThrow_776_returnsAdapter` | BESTANDEN |
-| `forProtocolOrThrow_unknownThrows` | BESTANDEN |
+| `v774IsSupported` | BESTANDEN |
+| `v774AdapterHasCorrectVersion` | BESTANDEN |
+| `v774PacketRegistryHas251Packets` | BESTANDEN |
+| `v775IsSupported` | BESTANDEN |
+| `v775AdapterHasCorrectVersion` | BESTANDEN |
+| `v775PacketRegistryHas256Packets` | BESTANDEN |
+| `v776IsSupported` | BESTANDEN |
+| `v776AdapterHasCorrectVersion` | BESTANDEN |
+| `v776PacketRegistryHas256Packets` | BESTANDEN |
+| `v777IsSupported` | BESTANDEN |
+| `v777PacketRegistryMatchesGet` | BESTANDEN |
+| `allContainsV774AndV775AndV776AndV777` | BESTANDEN |
+| `forProtocolOrThrowUnknownThrows` | BESTANDEN |
+| `unknownProtocolNotSupported` | BESTANDEN |
 
 ---
 
@@ -126,7 +166,10 @@ V777 (LocalServerIntegrationTest): 3/3 BESTANDEN (2026-12-05 08:29–08:30).
 
 | Ebene | Klasse/Datei | Tests |
 |---|---|---|
-| Einheit | `AdapterRegistryTest` | 5 |
+| Einheit | `AdapterRegistryTest` | 14 |
 | Einheit | `ProtocolVersionTest` | (Phase 1) |
+| Einheit | `PacketCodecTest` (loginFinished V774/V775) | 4 |
+| Integration V774 | `MvsV774IntegrationTest` | 5 |
+| Integration V775 | `MvsV775IntegrationTest` | 5 |
 | Integration V776 | `MvsV776IntegrationTest` | 5 |
 | Integration V777 | `LocalServerIntegrationTest` (26.3) | 3 (Vollregression) |

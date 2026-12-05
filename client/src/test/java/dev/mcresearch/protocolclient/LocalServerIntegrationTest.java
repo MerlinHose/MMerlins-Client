@@ -135,7 +135,9 @@ class LocalServerIntegrationTest {
 			assertTrue(r.stats().keepAlivesAnswered() >= 3, "keep-alives " + r.stats().keepAlivesAnswered());
 			assertTrue(r.stats().teleportsAccepted() >= 1);
 			assertTrue(r.stats().chunkBatchesAcknowledged() >= 1);
-			assertEquals(1, r.stats().sentCount("minecraft:player_loaded"));
+			// player_loaded wird bei jedem Respawn erneut gesendet (onRespawn setzt playerLoadedSent zurück)
+			assertEquals(1 + r.stats().respawnsRequested(), r.stats().sentCount("minecraft:player_loaded"),
+				"player_loaded = initial + respawns, respawns=" + r.stats().respawnsRequested());
 			assertTrue(r.stats().ticksSent() >= 1300, "ticks " + r.stats().ticksSent());
 			assertKeepAlivesWithoutGap(r);
 			assertCompression(r.transport());
