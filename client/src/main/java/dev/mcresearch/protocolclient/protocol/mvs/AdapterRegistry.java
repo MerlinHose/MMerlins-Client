@@ -18,6 +18,7 @@ public final class AdapterRegistry {
 
     static {
         Map<Integer, ProtocolAdapter> m = new LinkedHashMap<>();
+        register(m, new ProtocolAdapterV775());
         register(m, new ProtocolAdapterV776());
         register(m, new ProtocolAdapterV777());
         ADAPTERS = Collections.unmodifiableMap(m);

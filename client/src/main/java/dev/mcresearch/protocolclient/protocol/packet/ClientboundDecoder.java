@@ -63,7 +63,12 @@ public final class ClientboundDecoder {
 					byte[] challenge = r.readByteArray(r.remaining());
 					yield new Clientbound.EncryptionRequest(serverId, key, challenge, r.readBoolean());
 				}
-				case "minecraft:login_finished" -> new Clientbound.LoginFinished(gameProfile(r), r.readUuid());
+				case "minecraft:login_finished" -> {
+					GameProfile gp = gameProfile(r);
+					// 776+: enthält zusätzliche Session-UUID; in 775 fehlt dieses Feld
+					java.util.UUID sessionId = r.remaining() >= 16 ? r.readUuid() : null;
+					yield new Clientbound.LoginFinished(gp, sessionId);
+				}
 				case "minecraft:login_compression" -> new Clientbound.LoginCompression(r.readVarInt());
 				case "minecraft:custom_query" -> {
 					int tx = r.readVarInt();
@@ -400,7 +405,8 @@ public final class ClientboundDecoder {
 		int portalCooldown = r.readVarInt();
 		int seaLevel = r.readVarInt();
 		boolean onlineMode = r.readBoolean();
-		boolean secureChat = r.readBoolean();
+		// secureChat wurde in 776 hinzugefügt; in 775 fehlt dieses Feld
+		boolean secureChat = protocol >= 776 ? r.readBoolean() : false;
 		if (!levels.contains(dimension)) {
 			throw new ProtocolException("Login dimension " + dimension + " not in level list " + levels);
 		}

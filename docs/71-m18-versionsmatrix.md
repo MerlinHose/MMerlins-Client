@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18 Phase 5 – 26.4-Snapshot-10 analysiert)
+## Stand: 2026-12-05 (aktualisiert: M18 Phase 9 – Protokoll 775 abgeschlossen)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -30,10 +30,41 @@ Legende:
 | 772 | 1.21.7–1.21.8 | — | Nicht untersucht |
 | 773 | 1.21.9–1.21.10 | — | Nicht untersucht |
 | 774 | 1.21.11 | — | Nicht untersucht |
-| 775 | 26.1.x | — | Nicht untersucht |
+| **775** | **26.1, 26.1.1, 26.1.2** | **ProtocolAdapterV775** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
 | 1073742172 *(Snapshot)* | 26.4 Snapshot 10 | — | Analysiert (264 Pakete, Protokollvergleich, kein Adapter, 2026-12-05) |
+
+---
+
+## Protokoll 775 (Minecraft 26.1.x) – M18 abgeschlossen (2026-12-05)
+
+Paket-ID-Tabelle (`packets-775.txt`) erzeugt aus dem Datengenerator von Minecraft 26.1.2.
+Adapter `ProtocolAdapterV775` implementiert und gegen lokalen 26.1.2-Server getestet (Port 25567).
+
+### Testergebnisse (5/5 bestanden, 2026-12-05)
+
+| Test | Beschreibung | Ergebnis |
+|---|---|---|
+| Test A1 | Status-Ping: Protokoll 775 erkannt | BESTANDEN |
+| Test A2 | ServerVersionDetector: V775-Adapter ausgewählt | BESTANDEN |
+| Test B | Login: Handshake bis PLAY-Zustand (10 s) | BESTANDEN |
+| Test C | Stabiler PLAY-Zustand 20 s, kontrollierter Disconnect | BESTANDEN |
+| Test D | Bewegungsannahme (Move-Pakete vom Server akzeptiert) | BESTANDEN |
+
+### Entdeckte Protokollunterschiede 775 → 776
+
+| Paket | Unterschied |
+|---|---|
+| `login:login_finished` | 775: GameProfile (29 B) ohne Session-UUID; 776: +16 B Session-UUID |
+| `play:login` (`secureChat`) | 775: kein `secureChat`-Feld; 776: +1 B `secureChat`-Boolean |
+| `play:serverbound:spectate_entity` ID 62 | 775: Name `spectate_entity`; 776: umbenannt in `spectator_action` |
+
+### Phase 7: 26.1 / 26.1.1 Kompatibilität
+
+Minecraft 26.1, 26.1.1 und 26.1.2 verwenden alle Protokoll 775 (verifiziert via minecraft.wiki).
+Da das Netzwerkprotokoll identisch ist, gilt `ProtocolAdapterV775` für alle drei Releases.
+Keine separaten Server-JARs für 26.1 / 26.1.1 vorhanden; Kompatibilität durch Protokoll-Identität bestätigt.
 
 ---
 
@@ -94,7 +125,7 @@ Minecraft 26.4 ist zum Zeitpunkt der Untersuchung nur als Snapshot verfügbar.
 | Eigenschaft | Wert |
 |---|---|
 | Server-Name | 26.4 Snapshot 10 |
-| Protokollnummer | **1073742172** (= 0x40000B1C) |
+| Protokollnummer | **1073742172** (= 0x4000015C) |
 | Typ | Snapshot (Bit 30 gesetzt: 0x40000000) |
 | Pakete | 264 (vs. 260 in 777) |
 | Vergleichsdatei | `analysis/runtime-logs/packets-777-vs-26.4-s10.txt` |
@@ -104,11 +135,6 @@ Snapshot-Protokolle verwenden bei Mojang den Bit-30-Flag (0x40000000), um sich v
 regulären Release-Protokollnummern zu unterscheiden. Eine Implementierung als
 `ProtocolAdapterV1073742172` würde die Namenskonvention brechen und ist daher nicht sinnvoll.
 Ein Adapter für Snapshots wird zurückgestellt bis zur regulären 26.4-Veröffentlichung.
-
-### Rückwärtskompatibilität: Nächste reguläre Version (775)
-
-Protokoll 775 (Minecraft 26.1.x) ist die nächste reguläre Version unter 776.
-Die Server-JAR ist nicht lokal verfügbar und muss für eine Implementierung heruntergeladen werden.
 
 ### Paket-Unterschiede 777 → 26.4-s10 (Zusammenfassung)
 
