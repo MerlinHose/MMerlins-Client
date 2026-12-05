@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18 Phase 11 – Protokoll 772 implementiert)
+## Stand: 2026-12-05 (aktualisiert: M18 Phase 12 – Protokoll 771 implementiert)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -26,7 +26,7 @@ Legende:
 | 768 | 1.21.2–1.21.3 | — | Nicht untersucht |
 | 769 | 1.21.4 | — | Nicht untersucht |
 | 770 | 1.21.5 | — | Nicht untersucht |
-| 771 | 1.21.6 | — | Nicht untersucht |
+| **771** | **1.21.6** | **ProtocolAdapterV771** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **772** | **1.21.7–1.21.8** | **ProtocolAdapterV772** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **773** | **1.21.9, 1.21.10** | **ProtocolAdapterV773** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **774** | **1.21.11** | **ProtocolAdapterV774** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
@@ -34,6 +34,26 @@ Legende:
 | **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
 | 1073742172 *(Snapshot)* | 26.4 Snapshot 10 | — | Analysiert (264 Pakete, Protokollvergleich, kein Adapter, 2026-12-05) |
+
+---
+
+## Protokoll 771 (Minecraft 1.21.6) – M18 abgeschlossen (2026-12-05)
+
+Paket-ID-Tabelle (`packets-771.txt`) erzeugt aus dem Datengenerator von Minecraft 1.21.6.
+Adapter `ProtocolAdapterV771` implementiert und gegen lokalen 1.21.6-Server getestet (Port 25572).
+
+Protokoll 771 verwendet identische Paket-IDs wie Protokoll 772 (244 Pakete, keine Unterschiede).
+Die Protokollunterschiede 771→772 betreffen ausschließlich interne Spielmechaniken (keine Netzwerkpakete).
+
+### Testergebnisse (5/5 bestanden, 2026-12-05)
+
+| Test | Beschreibung | Ergebnis |
+|---|---|---|
+| Test A1 | Status-Ping: Protokoll 771 erkannt | BESTANDEN |
+| Test A2 | ServerVersionDetector: V771-Adapter ausgewählt | BESTANDEN |
+| Test B | Login: Handshake bis PLAY-Zustand (10 s) | BESTANDEN |
+| Test C | Stabiler PLAY-Zustand 20 s, kontrollierter Disconnect | BESTANDEN |
+| Test D | Bewegungsannahme (Move-Pakete vom Server akzeptiert) | BESTANDEN |
 
 ---
 

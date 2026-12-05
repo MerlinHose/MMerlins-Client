@@ -18,6 +18,7 @@ public final class AdapterRegistry {
 
     static {
         Map<Integer, ProtocolAdapter> m = new LinkedHashMap<>();
+        register(m, new ProtocolAdapterV771());
         register(m, new ProtocolAdapterV772());
         register(m, new ProtocolAdapterV773());
         register(m, new ProtocolAdapterV774());

@@ -1,6 +1,49 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-05 (aktualisiert: Protokoll 772 abgeschlossen)
+## Stand: 2026-12-05 (aktualisiert: Protokoll 771 abgeschlossen)
+
+---
+
+## MVS-Integrationstests V771 (MvsV771IntegrationTest, 5/5 bestanden, 2026-12-05)
+
+Testklasse: `MvsV771IntegrationTest` (Tag: `integration`, Port 25572)
+
+| Test | Methode | Ergebnis | Dauer |
+|---|---|---|---|
+| Test A1 – Status-Ping | `statusQueryDetectsProtocol771()` | BESTANDEN | < 1 s |
+| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV771Adapter()` | BESTANDEN | < 1 s |
+| Test B – Login | `loginWithProtocol771Succeeds()` | BESTANDEN | ca. 10 s |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect771()` | BESTANDEN | ca. 20 s |
+| Test D – Bewegung | `movementAcceptedByServer771()` | BESTANDEN | ca. 5 s |
+
+Aktivierung: `./gradlew test -PintegrationTest`
+
+### Unterstützte Funktionen V771 (nachgewiesen)
+
+| Feature | Status | Nachweis |
+|---|---|---|
+| Status-Ping | Funktioniert | Test A1 |
+| Versionserkennung (ServerVersionDetector) | Funktioniert | Test A2 |
+| Login und Configuration-Phase | Funktioniert | Test B, C |
+| PLAY-Zustand (Weltbeitritt) | Funktioniert | Test B, C, D |
+| Keep-Alive (Heartbeat) | Funktioniert | Test C (implicit: timeInPlay 20 s) |
+| Teleportannahme (Spawn) | Funktioniert | Test C (`teleportsAccepted >= 1`) |
+| Spielerbewegung (serverbound) | Funktioniert | Test D (keine Korrekturen) |
+| Tick-Heartbeat | Funktioniert | Test C (`ticksSent >= 300`) |
+| Kontrollierter Disconnect | Funktioniert | Test C |
+| `add_entity` (altes Format: Shorts statt LpVec3) | Funktioniert | Test C (kein ProtocolException) |
+| `set_entity_motion` (altes Format: Shorts) | Funktioniert | Test C (kein ProtocolException) |
+
+### Nicht getestete Funktionen V771
+
+| Feature | Status |
+|---|---|
+| BlockState-Übersetzung gegen Vanilla | Nicht getestet |
+| Lichtdaten-Strukturverarbeitung | Nicht getestet (Trailing-Bytes toleriert) |
+| Blockabbau und Platzierung | Nicht getestet |
+| Inventar und Crafting | Nicht getestet |
+| Entity-Erkennung und Kampf | Nicht getestet |
+| Chunkwechsel und Weltnavigation | Nicht getestet |
 
 ---
 
@@ -168,6 +211,9 @@ Testklasse: `AdapterRegistryTest` (Tag: kein, läuft immer)
 
 | Test | Ergebnis |
 |---|---|
+| `v771IsSupported` | BESTANDEN |
+| `v771AdapterHasCorrectVersion` | BESTANDEN |
+| `v771PacketRegistryHas244Packets` | BESTANDEN |
 | `v772IsSupported` | BESTANDEN |
 | `v772AdapterHasCorrectVersion` | BESTANDEN |
 | `v772PacketRegistryHas244Packets` | BESTANDEN |
@@ -186,7 +232,7 @@ Testklasse: `AdapterRegistryTest` (Tag: kein, läuft immer)
 | `v776AndV777RegistriesAreDifferent` | BESTANDEN |
 | `v777IsSupported` | BESTANDEN |
 | `v777PacketRegistryMatchesGet` | BESTANDEN |
-| `allContainsV772ToV777` | BESTANDEN |
+| `allContainsV771ToV777` | BESTANDEN |
 | `forProtocolV777ReturnsAdapter` | BESTANDEN |
 | `forProtocolUnknownReturnsEmpty` | BESTANDEN |
 | `forProtocolOrThrowV777Works` | BESTANDEN |

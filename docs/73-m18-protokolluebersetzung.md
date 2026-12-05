@@ -9,6 +9,20 @@ Enthält empirisch ermittelte Unterschiede für alle unterstützten Protokollüb
 
 ---
 
+## Protokoll 771 → 772 (Minecraft 1.21.6 → 1.21.7/1.21.8)
+
+Paket-ID-Vergleich: **identisch** (244 Pakete, keine Unterschiede in IDs oder Namen).
+Protokollunterschiede 771→772 betreffen ausschließlich interne Spiellogik (keine Netzwerkformate).
+`ProtocolAdapterV771` und `ProtocolAdapterV772` verwenden dieselbe Paket-Registrierung (strukturell),
+aber getrennte Ressourcendateien (`packets-771.txt` und `packets-772.txt`) zur klaren Versionszuordnung.
+
+**Dekodierungsverhalten:** Alle V772-kompatiblen Decoder gelten unverändert für V771:
+- `add_entity`: 3-Shorts-Format (protocol < 773)
+- `set_entity_motion`: 3-Shorts-Format (protocol < 773)
+- Chunk/Lichtdaten: `levelChunkCompat`-Pfad (protocol < 777)
+
+---
+
 ## Protokoll 772 → 773 (Minecraft 1.21.7/1.21.8 → 1.21.9/1.21.10)
 
 ### 1. `play:add_entity` – Geschwindigkeitsformat geändert
