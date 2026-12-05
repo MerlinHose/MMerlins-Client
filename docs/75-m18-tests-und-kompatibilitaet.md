@@ -1,6 +1,44 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-05 (aktualisiert: Protokoll 774 abgeschlossen)
+## Stand: 2026-12-05 (aktualisiert: Protokoll 772 abgeschlossen)
+
+---
+
+## MVS-Integrationstests V772 (MvsV772IntegrationTest, 5/5 bestanden, 2026-12-05)
+
+Testklasse: `MvsV772IntegrationTest` (Tag: `integration`, Port 25571)
+
+| Test | Methode | Ergebnis | Dauer |
+|---|---|---|---|
+| Test A1 – Status-Ping | `statusQueryDetectsProtocol772()` | BESTANDEN | < 1 s |
+| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV772Adapter()` | BESTANDEN | < 1 s |
+| Test B – Login | `loginWithProtocol772Succeeds()` | BESTANDEN | ca. 10 s |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect772()` | BESTANDEN | ca. 20 s |
+| Test D – Bewegung | `movementAcceptedByServer772()` | BESTANDEN | ca. 5 s |
+
+Aktivierung: `./gradlew test -PintegrationTest`
+
+### Unterstützte Funktionen V772 (nachgewiesen)
+
+| Feature | Status | Nachweis |
+|---|---|---|
+| Status-Ping | Funktioniert | Test A1 |
+| Versionserkennung (ServerVersionDetector) | Funktioniert | Test A2 |
+| Login und Configuration-Phase | Funktioniert | Test B, C |
+| PLAY-Zustand (Weltbeitritt) | Funktioniert | Test B, C, D |
+| Keep-Alive (Heartbeat) | Funktioniert | Test C (implicit: timeInPlay 20 s) |
+| Teleportannahme (Spawn) | Funktioniert | Test C (`teleportsAccepted >= 1`) |
+| Spielerbewegung (serverbound) | Funktioniert | Test D (keine Korrekturen) |
+| Tick-Heartbeat | Funktioniert | Test C (`ticksSent >= 300`) |
+| Kontrollierter Disconnect | Funktioniert | Test C |
+| `add_entity` (altes Format: Shorts statt LpVec3) | Funktioniert | Test C (kein ProtocolException) |
+| `set_entity_motion` (altes Format: Shorts) | Funktioniert | Test C (kein ProtocolException) |
+
+### Implementierte Protokollunterschiede V772 (1.21.7–1.21.8)
+
+V772-Server senden `add_entity` und `set_entity_motion` mit Geschwindigkeit als 3 Shorts
+(je 1/8000 m/Tick), während V773+ eine komprimierte LpVec3-Darstellung verwenden.
+`EntityPacketDecoder` wählt das Format via `protocol < 773`.
 
 ---
 
@@ -130,6 +168,12 @@ Testklasse: `AdapterRegistryTest` (Tag: kein, läuft immer)
 
 | Test | Ergebnis |
 |---|---|
+| `v772IsSupported` | BESTANDEN |
+| `v772AdapterHasCorrectVersion` | BESTANDEN |
+| `v772PacketRegistryHas244Packets` | BESTANDEN |
+| `v773IsSupported` | BESTANDEN |
+| `v773AdapterHasCorrectVersion` | BESTANDEN |
+| `v773PacketRegistryHas251Packets` | BESTANDEN |
 | `v774IsSupported` | BESTANDEN |
 | `v774AdapterHasCorrectVersion` | BESTANDEN |
 | `v774PacketRegistryHas251Packets` | BESTANDEN |
@@ -139,9 +183,13 @@ Testklasse: `AdapterRegistryTest` (Tag: kein, läuft immer)
 | `v776IsSupported` | BESTANDEN |
 | `v776AdapterHasCorrectVersion` | BESTANDEN |
 | `v776PacketRegistryHas256Packets` | BESTANDEN |
+| `v776AndV777RegistriesAreDifferent` | BESTANDEN |
 | `v777IsSupported` | BESTANDEN |
 | `v777PacketRegistryMatchesGet` | BESTANDEN |
-| `allContainsV774AndV775AndV776AndV777` | BESTANDEN |
+| `allContainsV772ToV777` | BESTANDEN |
+| `forProtocolV777ReturnsAdapter` | BESTANDEN |
+| `forProtocolUnknownReturnsEmpty` | BESTANDEN |
+| `forProtocolOrThrowV777Works` | BESTANDEN |
 | `forProtocolOrThrowUnknownThrows` | BESTANDEN |
 | `unknownProtocolNotSupported` | BESTANDEN |
 

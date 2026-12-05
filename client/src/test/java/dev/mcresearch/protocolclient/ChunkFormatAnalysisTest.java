@@ -16,6 +16,7 @@ import java.net.Socket;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -34,6 +35,111 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ChunkFormatAnalysisTest {
 
     record ServerPort(int protocol, int port, String version) {}
+
+    /** Liest einen VarInt aus t[pos] und gibt {Wert, neue Position} zurück, oder null bei Fehler. */
+    private static int[] readVarInt(final byte[] t, final int pos) {
+        int value = 0, shift = 0, p = pos;
+        while (p < t.length && shift < 35) {
+            int b = t[p++] & 0xFF;
+            value |= (b & 0x7F) << shift;
+            if ((b & 0x80) == 0) return new int[]{value, p};
+            shift += 7;
+        }
+        return null; // truncated or too long
+    }
+
+    private static String hexAt(final byte[] t, final int pos, final int len) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < len && pos + i < t.length; i++) {
+            sb.append(String.format("%02x ", t[pos + i] & 0xFF));
+        }
+        return sb.toString().trim();
+    }
+
+    /**
+     * Strukturelle Probe der Trailing-Bytes.
+     * Testet beide Hypothesen:
+     *   H1: skyInitMask(VarInt+bytes) + blockInitMask(VarInt+bytes) + arrays(implicit count from masks)
+     *   H2: skyInitCount(VarInt) direkt + arrays + blockInitCount + arrays
+     * und meldet welche(r) mit der Gesamtlänge konsistent ist.
+     */
+    static void probeTrailingStructure(final byte[] t) {
+        int len = t.length;
+        System.out.println("TRAIL_PROBE[" + len + "]:");
+        // Header-Dump (erste 40 Bytes)
+        System.out.println("  header[0:40]: " + hexAt(t, 0, Math.min(40, len)));
+        // Ende-Dump (letzte 10 Bytes)
+        int endStart = Math.max(0, len - 10);
+        System.out.println("  end[" + endStart + ":" + len + "]: " + hexAt(t, endStart, 10));
+
+        // Positionen wo VarInt(2048)=0x80 0x10 auftaucht
+        System.out.print("  VarInt(2048) positions: ");
+        List<Integer> varint2048Positions = new ArrayList<>();
+        for (int i = 0; i < len - 1; i++) {
+            if ((t[i] & 0xFF) == 0x80 && (t[i + 1] & 0xFF) == 0x10) {
+                varint2048Positions.add(i);
+            }
+        }
+        System.out.println(varint2048Positions.stream().limit(15)
+            .map(p -> "0x" + Integer.toHexString(p)).toList());
+
+        // H1: skyInitMask + blockInitMask + arrays (count = cardinality of masks)
+        System.out.println("  --- H1 (masks + arrays by cardinality) ---");
+        int[] skyMaskLen = readVarInt(t, 0);
+        if (skyMaskLen != null && skyMaskLen[1] + skyMaskLen[0] <= len) {
+            int skyNumBytes = skyMaskLen[0];
+            int afterSky = skyMaskLen[1] + skyNumBytes;
+            java.util.BitSet skyMask = java.util.BitSet.valueOf(Arrays.copyOfRange(t, skyMaskLen[1], afterSky));
+            int skyCard = skyMask.cardinality();
+            int[] blockMaskLen = readVarInt(t, afterSky);
+            if (blockMaskLen != null && blockMaskLen[1] + blockMaskLen[0] <= len) {
+                int blockNumBytes = blockMaskLen[0];
+                int afterBlock = blockMaskLen[1] + blockNumBytes;
+                java.util.BitSet blockMask = java.util.BitSet.valueOf(Arrays.copyOfRange(t, blockMaskLen[1], afterBlock));
+                int blockCard = blockMask.cardinality();
+                int totalArrays = skyCard + blockCard;
+                int expectedBytes = afterBlock + totalArrays * 2050;
+                System.out.printf("  skyMask=%d bytes (%d bits), blockMask=%d bytes (%d bits), arrays=%d expected=%d actual=%d match=%b%n",
+                    skyNumBytes, skyCard, blockNumBytes, blockCard, totalArrays, expectedBytes, len, expectedBytes == len);
+                // Try with 1 extra byte at end
+                System.out.printf("  (with 1 trailing byte: expected=%d match=%b)%n",
+                    expectedBytes + 1, expectedBytes + 1 == len);
+            }
+        }
+
+        // H2: skyCount(VarInt) + sky arrays + blockCount(VarInt) + block arrays
+        // Scan for consistent (skyCount, blockCount) where offsets line up with VarInt(2048)
+        System.out.println("  --- H2 (explicit counts + arrays) ---");
+        for (int pre = 0; pre < Math.min(50, len); pre++) {
+            int[] skyCount = readVarInt(t, pre);
+            if (skyCount == null || skyCount[0] < 0 || skyCount[0] > 50) continue;
+            int sk = skyCount[0];
+            int afterSkyCounts = skyCount[1];
+            // Check first array starts with VarInt(2048)
+            if (afterSkyCounts < len - 1 && (t[afterSkyCounts] & 0xFF) == 0x80 && (t[afterSkyCounts + 1] & 0xFF) == 0x10) {
+                int afterSkyArrays = afterSkyCounts + sk * 2050;
+                if (afterSkyArrays < len) {
+                    int[] blockCount = readVarInt(t, afterSkyArrays);
+                    if (blockCount != null) {
+                        int bk = blockCount[0];
+                        int total = afterSkyArrays + 1 + bk * 2050;
+                        // Check block arrays end exactly at len, or len with 1 trailing byte
+                        boolean exact = (total == len);
+                        boolean plus1 = (total + 1 == len);
+                        if (exact || plus1) {
+                            System.out.printf("  pre=%d sk=%d bk=%d total=%d actual=%d match=%b(+1=%b)%n",
+                                pre, sk, bk, total, len, exact, plus1);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Check specific hypothesis: 2 extra bytes at end (VarInt(0) for blockCount, possible)
+        if (len >= 2) {
+            System.out.printf("  last 2 bytes: %02x %02x%n", t[len-2] & 0xFF, t[len-1] & 0xFF);
+        }
+    }
 
     private static final List<ServerPort> SERVERS = List.of(
         new ServerPort(773, 25569, "1.21.10"),
@@ -64,6 +170,8 @@ class ChunkFormatAnalysisTest {
         AtomicInteger chunkCount = new AtomicInteger();
         AtomicInteger chunkOkCount = new AtomicInteger();
         AtomicInteger lightUpdateOkCount = new AtomicInteger();
+        // Erstes Hex-Dump der Trailing-Bytes (einmal pro Version) für Formatanalyse
+        java.util.concurrent.atomic.AtomicBoolean trailingDumped = new java.util.concurrent.atomic.AtomicBoolean(false);
 
         // Ersetze den Standard-Analyse-Sink durch einen, der Ergebnisse sammelt
         ClientboundDecoder.ChunkAnalysisSink previousSink = ClientboundDecoder.CHUNK_ANALYSIS;
@@ -74,6 +182,13 @@ class ChunkFormatAnalysisTest {
                     lightUpdateOkCount.incrementAndGet();
                 } else {
                     chunkOkCount.incrementAndGet();
+                    // Strukturelle Analyse der Trailing-Bytes
+                    int trailing = r2.remaining();
+                    if (trailing > 0 && trailingDumped.compareAndSet(false, true)) {
+                        int trailStart = body.length - trailing;
+                        byte[] t = java.util.Arrays.copyOfRange(body, trailStart, body.length);
+                        probeTrailingStructure(t);
+                    }
                 }
             }
             results.add("V" + prot + " total=" + body.length + " ok=" + ok + " " + detail);

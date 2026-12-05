@@ -27,7 +27,7 @@ Legende:
 | 769 | 1.21.4 | — | Nicht untersucht |
 | 770 | 1.21.5 | — | Nicht untersucht |
 | 771 | 1.21.6 | — | Nicht untersucht |
-| **772** | **1.21.7–1.21.8** | **ProtocolAdapterV772** | **Analysiert (244 Pakete; Integrationstests ausstehend, 2026-12-05)** |
+| **772** | **1.21.7–1.21.8** | **ProtocolAdapterV772** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **773** | **1.21.9, 1.21.10** | **ProtocolAdapterV773** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **774** | **1.21.11** | **ProtocolAdapterV774** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **775** | **26.1, 26.1.1, 26.1.2** | **ProtocolAdapterV775** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |

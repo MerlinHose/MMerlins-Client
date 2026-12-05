@@ -1,10 +1,49 @@
 # docs/73 – M18: Protokollunterschiede 776 → 777
 
-## Stand: 2026-12-05
+## Stand: 2026-12-05 (aktualisiert: Protokoll 772 abgeschlossen)
 
 Enthält empirisch ermittelte Unterschiede für alle unterstützten Protokollübergänge:
+- Protokoll 772 → 773 (Minecraft 1.21.7/1.21.8 → 1.21.9/1.21.10)
 - Protokoll 774 → 775 (Minecraft 1.21.11 → 26.1.x)
 - Protokoll 776 → 777 (Minecraft 26.2 → 26.3)
+
+---
+
+## Protokoll 772 → 773 (Minecraft 1.21.7/1.21.8 → 1.21.9/1.21.10)
+
+### 1. `play:add_entity` – Geschwindigkeitsformat geändert
+
+**Protokoll 772:** Felder nach x/y/z: `xRot(byte), yRot(byte), headYaw(byte), data(VarInt), xa(Short), ya(Short), za(Short)` (Geschwindigkeit als 3 × Short, Einheit 1/8000 m/Tick)
+**Protokoll 773+:** Felder nach x/y/z: `lpVec3(velocity), xRot(byte), yRot(byte), headYaw(byte), data(VarInt)` (komprimierte Vektordarstellung)
+
+**Fix:** `EntityPacketDecoder` wählt Format via `protocol < 773`:
+```java
+if (protocol < 773) {
+    xRot = angle(r.readByte());
+    yRot = angle(r.readByte());
+    head = angle(r.readByte());
+    data = r.readVarInt();
+    dx = r.readShort() / 8000.0;
+    dy = r.readShort() / 8000.0;
+    dz = r.readShort() / 8000.0;
+} else {
+    double[] v = lpVec3(r);
+    dx = v[0]; dy = v[1]; dz = v[2];
+    xRot = angle(r.readByte());
+    yRot = angle(r.readByte());
+    head = angle(r.readByte());
+    data = r.readVarInt();
+}
+```
+
+**Ermittlung:** Empirisch via temporärem Logging. Reale V772-Server senden für alle Entity-Typen 10 Bytes nach x/y/z (3 Winkel + 1 VarInt + 3 Shorts).
+
+### 2. `play:set_entity_motion` – Geschwindigkeitsformat geändert
+
+**Protokoll 772:** `entityId(VarInt), xa(Short), ya(Short), za(Short)` (3 × Short)
+**Protokoll 773+:** `entityId(VarInt), lpVec3(velocity)`
+
+**Fix:** Gleiche `protocol < 773`-Bedingung in `EntityPacketDecoder.setEntityMotion()`.
 
 ---
 
@@ -208,7 +247,6 @@ case "minecraft:move_entity_rot" -> {
 Diese Pakete wurden nicht auf Formatunterschiede geprüft, da der Login-Test
 ohne sie erfolgreich ist:
 - `play:teleport_entity`: Format möglicherweise unterschiedlich.
-- `play:add_entity`: Möglicherweise zusätzliche Felder in 777.
 
 ---
 
