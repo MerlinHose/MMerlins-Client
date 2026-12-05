@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18 Phase 12 – Protokoll 771 implementiert)
+## Stand: 2026-12-05 (aktualisiert: M18 Protokoll 770 implementiert, BlockState-Übersetzung)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -25,7 +25,7 @@ Legende:
 | 767 | 1.21–1.21.1 | — | Nicht untersucht |
 | 768 | 1.21.2–1.21.3 | — | Nicht untersucht |
 | 769 | 1.21.4 | — | Nicht untersucht |
-| 770 | 1.21.5 | — | Nicht untersucht |
+| **770** | **1.21.5** | **ProtocolAdapterV770** | **Adapter implementiert, Integrationstests ausstehend (Server bereit, Port 25573)** |
 | **771** | **1.21.6** | **ProtocolAdapterV771** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **772** | **1.21.7–1.21.8** | **ProtocolAdapterV772** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **773** | **1.21.9, 1.21.10** | **ProtocolAdapterV773** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
@@ -34,6 +34,39 @@ Legende:
 | **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
 | 1073742172 *(Snapshot)* | 26.4 Snapshot 10 | — | Analysiert (264 Pakete, Protokollvergleich, kein Adapter, 2026-12-05) |
+
+---
+
+## Protokoll 770 (Minecraft 1.21.5) – M18 Adapter implementiert (2026-12-05)
+
+Paket-ID-Tabelle (`packets-770.txt`) erzeugt aus dem Datengenerator von Minecraft 1.21.5.
+Adapter `ProtocolAdapterV770` implementiert. Server JAR heruntergeladen (SHA1 verifiziert), Port 25573.
+
+### Paket-Vergleich V770 vs V771 (8 neue Pakete in V771)
+
+| Paket | State | Richtung |
+|---|---|---|
+| `clear_dialog` | configuration | clientbound |
+| `show_dialog` | configuration | clientbound |
+| `custom_click_action` | configuration | serverbound |
+| `waypoint` | play | clientbound |
+| `clear_dialog` | play | clientbound |
+| `show_dialog` | play | clientbound |
+| `change_game_mode` | play | serverbound |
+| `custom_click_action` | play | serverbound |
+
+### BlockState-Übersetzung (V770 → V777)
+
+Block-State-Zählungen: V770 = 27.914; V777 = 35.723 (Differenz: +7.809).
+Übersetzungstabelle: `blockstate-translation-770.bin.gz` (49,3 KB, 27.914 Einträge).
+Methode: Exakte Zuordnung via (blockName, sortierte Properties) → V777-ID.
+Nicht gefundene Blöcke (6 Stück): auf Luft (ID 0) gemappt.
+
+Vollständige Dokumentation: docs/73.
+
+### Testergebnisse
+
+Integrationstests ausstehend (benötigt ≥ 6.800 MB RAM). Siehe docs/75 für Ergebnisse nach Test-Ausführung.
 
 ---
 

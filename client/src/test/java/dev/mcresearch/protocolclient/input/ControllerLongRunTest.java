@@ -2,6 +2,7 @@ package dev.mcresearch.protocolclient.input;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.Timeout;
  * Simuliert eine realistische Spielsitzung mit wechselnden Controller-Aktionen.
  * Prüft Speicherwachstum, State-Konsistenz und Scope-Isolation über 30 echte Minuten.
  */
+@Tag("longrun")
 @Timeout(value = 35, unit = TimeUnit.MINUTES)
 class ControllerLongRunTest {
 

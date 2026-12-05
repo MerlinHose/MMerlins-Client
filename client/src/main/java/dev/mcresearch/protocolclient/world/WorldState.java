@@ -45,6 +45,7 @@ public final class WorldState {
 	private final BlockRegistry registry;
 	private final List<String> biomeNames;
 	private final ChunkDecoder decoder;
+	private final int[] blockTranslation;
 	private final Map<Long, Chunk> chunks = new HashMap<>();
 	private final Stats stats = new Stats();
 	private final int voidAir;
@@ -59,6 +60,7 @@ public final class WorldState {
 		this.registry = registry;
 		this.biomeNames = List.copyOf(biomeNames);
 		this.decoder = new ChunkDecoder(dimension, registry, biomeNames.size(), protocol);
+		this.blockTranslation = BlockStateTranslator.load(protocol);
 		this.voidAir = registry.idOf("minecraft:void_air", Map.of());
 	}
 
@@ -136,7 +138,7 @@ public final class WorldState {
 	/** {@code block_update}: wie {@code ClientLevel#setServerVerifiedBlockState}; ungeladene Chunks werden ignoriert (gezählt). */
 	public synchronized boolean applyBlockUpdate(final Clientbound.BlockUpdate p) throws ProtocolException {
 		this.stats.blockUpdates++;
-		boolean applied = setBlock(p.x(), p.y(), p.z(), p.stateId());
+		boolean applied = setBlock(p.x(), p.y(), p.z(), BlockStateTranslator.translate(this.blockTranslation, p.stateId()));
 		runLightChecks();
 		return applied;
 	}
@@ -155,7 +157,7 @@ public final class WorldState {
 			int x = (p.sectionX() << 4) + ((local >>> 8) & 15);
 			int z = (p.sectionZ() << 4) + ((local >>> 4) & 15);
 			int y = (p.sectionY() << 4) + (local & 15);
-			if (setBlock(x, y, z, p.stateIds()[i])) {
+			if (setBlock(x, y, z, BlockStateTranslator.translate(this.blockTranslation, p.stateIds()[i]))) {
 				applied++;
 			}
 		}

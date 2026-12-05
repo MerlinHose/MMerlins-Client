@@ -90,6 +90,9 @@ tasks.test {
 		if (!project.hasProperty("integrationTest")) {
 			excludeTags("integration")
 		}
+		if (!project.hasProperty("longrunTest")) {
+			excludeTags("longrun")
+		}
 	}
 	systemProperty("mcclient.integration", project.hasProperty("integrationTest"))
 	// Optional: Verzeichnis des lokalen Testservers für serverseitige Beobachtung (-PserverDir=../server)

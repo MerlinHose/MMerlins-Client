@@ -1,6 +1,43 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-05 (aktualisiert: Protokoll 771 abgeschlossen)
+## Stand: 2026-12-06 (Einheitstests: 669/669 bestanden; V770 Integration ausstehend)
+
+---
+
+## Einheitstests BlockStateTranslator (BlockStateTranslatorTest, 11/11 bestanden, 2026-12-06)
+
+Testklasse: `BlockStateTranslatorTest` (Tag: kein, läuft immer)
+
+| Test | Beschreibung | Status |
+|---|---|---|
+| `v777ReturnsNull` | Protokoll 777 braucht keine Übersetzungstabelle | BESTANDEN |
+| `v770TableHasCorrectLength` | 27.914 Einträge in V770-Tabelle | BESTANDEN |
+| `v772TableHasCorrectLength` | 27.946 Einträge in V772-Tabelle | BESTANDEN |
+| `v773TableHasCorrectLength` | 29.671 Einträge in V773/V774-Tabelle | BESTANDEN |
+| `v774UsesV773Table` | V773 und V774 teilen identische Tabelle | BESTANDEN |
+| `v770StoneTranslatesTo1` | V770 Stone ID 1 → V777 Stone ID 1 | BESTANDEN |
+| `v770BedrockTranslatesTo88` | V770 Bedrock ID 85 → V777 Bedrock ID 88 | BESTANDEN |
+| `v770GrassAndDirtStable` | Grass (8/9) und Dirt (10) stabil über alle Versionen | BESTANDEN |
+| `translateWithNullReturnsOriginal` | null-Tabelle lässt ID unverändert (Protokoll 777) | BESTANDEN |
+| `translateOutOfBoundsReturnsAir` | ID außerhalb Tabelle → 0 (Luft) | BESTANDEN |
+| `v771UsesV772Table` | V771 verwendet V772-Tabelle als Fallback | BESTANDEN |
+
+---
+
+## MVS-Integrationstests V770 (MvsV770IntegrationTest, ausstehend)
+
+Testklasse: `MvsV770IntegrationTest` (Tag: `integration`, Port 25573)
+
+Server: `server/server-1.21.5/server.jar` (SHA1 verifiziert: e6ec2f64e6080b9b5d9b471b291c33cc7f509733)
+Aktivierung: `./gradlew test -PintegrationTest` (benötigt ≥ 6.800 MB freier RAM)
+
+| Test | Methode | Status |
+|---|---|---|
+| Test A1 – Status-Ping | `statusQueryDetectsProtocol770()` | Ausstehend |
+| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV770Adapter()` | Ausstehend |
+| Test B – Login | `loginWithProtocol770Succeeds()` | Ausstehend |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect770()` | Ausstehend |
+| Test D – Bewegung | `movementAcceptedByServer770()` | Ausstehend |
 
 ---
 
@@ -284,12 +321,37 @@ V777 (LocalServerIntegrationTest): 3/3 BESTANDEN (2026-12-05 08:29–08:30).
 
 | Ebene | Klasse/Datei | Tests |
 |---|---|---|
-| Einheit | `AdapterRegistryTest` | 16 |
+| Einheit | `AdapterRegistryTest` | 30 (inkl. V770) |
+| Einheit | `BlockStateTranslatorTest` | 11 |
 | Einheit | `ProtocolVersionTest` | (Phase 1) |
 | Einheit | `PacketCodecTest` (loginFinished V774/V775) | 4 |
+| Integration V770 | `MvsV770IntegrationTest` | 5 (ausstehend) |
+| Integration V771 | `MvsV771IntegrationTest` | 5 |
+| Integration V772 | `MvsV772IntegrationTest` | 5 |
 | Integration V773 (1.21.10) | `MvsV773IntegrationTest` | 5 |
 | Integration V773 (1.21.9) | `MvsV773v1219IntegrationTest` | 3 |
 | Integration V774 | `MvsV774IntegrationTest` | 5 |
 | Integration V775 | `MvsV775IntegrationTest` | 5 |
 | Integration V776 | `MvsV776IntegrationTest` | 5 |
 | Integration V777 | `LocalServerIntegrationTest` (26.3) | 3 (Vollregression) |
+
+---
+
+## Bugfixes BlockState-Übersetzungsschicht (2026-12-05)
+
+Beim ersten vollständigen Testlauf (669 Tests, 4 Fehlschläge) wurden zwei Fehler entdeckt und behoben:
+
+### Bug 1: `BlockStateTranslator.translate(null, x) = 0` statt `x`
+- **Betroffen:** `BlockStateTranslatorTest.translateWithNullReturnsOriginal()`, `WorldStateTest` (3 Tests)
+- **Ursache:** `if (translation == null) return 0` – bei Protokoll 777 (null-Tabelle) wurden ALLE Block-Updates auf Luft (ID 0) gesetzt
+- **Fix:** `if (translation == null) return stateId` – keine Tabelle = unverändert durchleiten
+
+### Bug 2: `ControllerLongRunTest` blockierte Unit-Test-Suite (30 Minuten)
+- **Betroffen:** Alle Testläufe nach ControllerInventorySafetyTest
+- **Ursache:** Test läuft 30 echte Minuten, kein Tag, wurde immer ausgeführt
+- **Fix:** `@Tag("longrun")` an `ControllerLongRunTest` + `excludeTags("longrun")` in `build.gradle.kts`
+
+### Hinweis: Korrupter Gradle-Test-Cache
+- Beim OOM-Absturz des ersten langen Test-Runs (b3vz5pnm4) wurde der Gradle-Test-Cache beschädigt
+- Folgeläufe schlugen sofort mit `java.io.EOFException` beim Lesen der Cache-Datei fehl
+- **Lösung:** `./gradlew cleanTest test` löscht den Cache vor dem Lauf

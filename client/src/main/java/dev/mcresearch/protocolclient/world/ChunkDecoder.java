@@ -24,6 +24,8 @@ public final class ChunkDecoder {
 	 * V775+ verwenden die V777-Registry (ceilLog2=16).
 	 */
 	private final int blockStateGlobalSize;
+	/** Übersetzungstabelle V77x→V777 (null für Protokoll 777). */
+	private final int[] blockTranslation;
 
 	/**
 	 * @param biomeCount Anzahl Einträge der synchronisierten Registry {@code minecraft:worldgen/biome} (globale Biom-Palette)
@@ -39,6 +41,7 @@ public final class ChunkDecoder {
 		this.hasFluidCount = protocol >= 775;
 		// V773/V774: 15-Bit-Packung → 32768 deckt den gesamten 15-Bit-Wertebereich (0-32767) ab
 		this.blockStateGlobalSize = protocol < 775 ? 32768 : registry.size();
+		this.blockTranslation = BlockStateTranslator.load(protocol);
 	}
 
 	/** Sektionsanzahl aus der Dimension: {@code height / 16} (Overworld 384 → 24, Nether/End 256 → 16). */
@@ -75,6 +78,9 @@ public final class ChunkDecoder {
 				int nonEmpty = r.readShort() & 0xFFFF;
 				int fluids = this.hasFluidCount ? (r.readShort() & 0xFFFF) : 0;
 				PalettedContainer states = PalettedContainer.read(r, PalettedContainer.Kind.BLOCK_STATES, this.blockStateGlobalSize);
+				if (this.blockTranslation != null) {
+					states.translateBlockStates(this.blockTranslation);
+				}
 				PalettedContainer biomes = PalettedContainer.read(r, PalettedContainer.Kind.BIOMES, this.biomeCount);
 				sections[i] = new ChunkSection(nonEmpty, fluids, states, biomes);
 			} catch (ProtocolException e) {

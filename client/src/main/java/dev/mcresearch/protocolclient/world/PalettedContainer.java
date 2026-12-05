@@ -176,6 +176,19 @@ public final class PalettedContainer {
 		this.values[index] = globalId;
 	}
 
+	/** Übersetzt alle Block-State-IDs in-place via Übersetzungstabelle (V77x → V777). */
+	public void translateBlockStates(final int[] translation) {
+		if (this.values == null) {
+			int id = this.singleValue;
+			this.singleValue = id < translation.length ? translation[id] : 0;
+		} else {
+			for (int i = 0; i < this.values.length; i++) {
+				int id = this.values[i];
+				this.values[i] = id < translation.length ? translation[id] : 0;
+			}
+		}
+	}
+
 	/** Alle globalen IDs in Index-Reihenfolge (Kopie). */
 	public int[] toArray() {
 		if (this.values == null) {
