@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-05 (aktualisiert: M18.1 – V776 erweiterter Test, V777-Vollregression)
+## Stand: 2026-12-05 (aktualisiert: M18 Phase 5 – 26.4-Snapshot-10 analysiert)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -33,6 +33,7 @@ Legende:
 | 775 | 26.1.x | — | Nicht untersucht |
 | **776** | **26.2** | **ProtocolAdapterV776** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **777** | **26.3** | **ProtocolAdapterV777** | **Vollständige MVS-Regression bestanden (2026-12-05)** |
+| 1073742172 *(Snapshot)* | 26.4 Snapshot 10 | — | Analysiert (264 Pakete, Protokollvergleich, kein Adapter, 2026-12-05) |
 
 ---
 
@@ -76,6 +77,46 @@ Die `ServerVersionDetector`-Klasse liefert für jeden lokalen Testserver:
 | 777 | 26.3 | < 5 ms | V777 (26.3) | ProtocolAdapterV777 | Unterstützt |
 | 776 | 26.2 | < 5 ms | V776 (26.2) | ProtocolAdapterV776 | Unterstützt |
 | 764 | 1.20.2 | < 5 ms | V764 (1.20.2) | — | Bekannte Version, Adapter fehlt |
+
+---
+
+---
+
+## Phase 5: Nächste Protokollversion (2026-12-05)
+
+### Ergebnis der Untersuchung
+
+Die nächste nachefolgende reguläre Protokollversion nach 777 existiert noch nicht.
+Minecraft 26.4 ist zum Zeitpunkt der Untersuchung nur als Snapshot verfügbar.
+
+**26.4 Snapshot 10 – Status-Ping (2026-12-05):**
+
+| Eigenschaft | Wert |
+|---|---|
+| Server-Name | 26.4 Snapshot 10 |
+| Protokollnummer | **1073742172** (= 0x40000B1C) |
+| Typ | Snapshot (Bit 30 gesetzt: 0x40000000) |
+| Pakete | 264 (vs. 260 in 777) |
+| Vergleichsdatei | `analysis/runtime-logs/packets-777-vs-26.4-s10.txt` |
+| Paket-ID-Tabelle | `client/src/main/resources/protocol/packets-26.4-s10.txt` |
+
+Snapshot-Protokolle verwenden bei Mojang den Bit-30-Flag (0x40000000), um sich von
+regulären Release-Protokollnummern zu unterscheiden. Eine Implementierung als
+`ProtocolAdapterV1073742172` würde die Namenskonvention brechen und ist daher nicht sinnvoll.
+Ein Adapter für Snapshots wird zurückgestellt bis zur regulären 26.4-Veröffentlichung.
+
+### Rückwärtskompatibilität: Nächste reguläre Version (775)
+
+Protokoll 775 (Minecraft 26.1.x) ist die nächste reguläre Version unter 776.
+Die Server-JAR ist nicht lokal verfügbar und muss für eine Implementierung heruntergeladen werden.
+
+### Paket-Unterschiede 777 → 26.4-s10 (Zusammenfassung)
+
+| Kategorie | Pakete |
+|---|---|
+| Neu in s10 | `add_entity_motion` (play cb), `commands` in Configuration, Login: `key`+`apply_options`+`setup_compression` |
+| Entfernt in s10 | Login: `hello` (umbenannt in `key`), `login_compression` (umbenannt in `setup_compression`) |
+| ID geändert | Praktisch alle play-clientbound-Pakete (Verschiebung durch `add_entity_motion` an ID 2) |
 
 ---
 
