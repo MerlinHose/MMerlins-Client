@@ -1,6 +1,6 @@
 # docs/71 – M18: Protokoll- und Versionsmatrix
 
-## Stand: 2026-12-06 (Einheitstests 669/669 bestanden; V770 Integration ausstehend, Regression V771-V776 läuft)
+## Stand: 2026-12-06 (Vollregression abgeschlossen: V770 5/5, V771-V776 30/30, V777 3/3 bestanden)
 
 Quelle der Protokollnummern: minecraft.wiki/w/Protocol_version (verifiziert 2026-12-04).
 
@@ -25,7 +25,7 @@ Legende:
 | 767 | 1.21–1.21.1 | — | Nicht untersucht |
 | 768 | 1.21.2–1.21.3 | — | Nicht untersucht |
 | 769 | 1.21.4 | — | Nicht untersucht |
-| **770** | **1.21.5** | **ProtocolAdapterV770** | **Adapter implementiert, Integrationstests ausstehend (Server bereit, Port 25573)** |
+| **770** | **1.21.5** | **ProtocolAdapterV770** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-06)** |
 | **771** | **1.21.6** | **ProtocolAdapterV771** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **772** | **1.21.7–1.21.8** | **ProtocolAdapterV772** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |
 | **773** | **1.21.9, 1.21.10** | **ProtocolAdapterV773** | **Grundlegendes Gameplay funktioniert (5/5 Tests bestanden, 2026-12-05)** |

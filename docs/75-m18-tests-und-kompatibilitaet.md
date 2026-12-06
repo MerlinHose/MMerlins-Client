@@ -1,6 +1,6 @@
 # docs/75 – M18: Tests und Kompatibilität
 
-## Stand: 2026-12-06 (Einheitstests 669/669; V771-V776 Regression 30/30; V770+V777 ausstehend)
+## Stand: 2026-12-06 (Einheitstests 669/669; V771-V776 Regression 30/30; V770 5/5; V777 3/3 bestanden)
 
 ---
 
@@ -33,11 +33,35 @@ Aktivierung: `./gradlew test -PintegrationTest` (benötigt ≥ 6.800 MB freier R
 
 | Test | Methode | Status |
 |---|---|---|
-| Test A1 – Status-Ping | `statusQueryDetectsProtocol770()` | Ausstehend |
-| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV770Adapter()` | Ausstehend |
-| Test B – Login | `loginWithProtocol770Succeeds()` | Ausstehend |
-| Test C – Stabile Session | `stableSessionAndControlledDisconnect770()` | Ausstehend |
-| Test D – Bewegung | `movementAcceptedByServer770()` | Ausstehend |
+| Test A1 – Status-Ping | `statusQueryDetectsProtocol770()` | **BESTANDEN** |
+| Test A2 – ServerVersionDetector | `serverVersionDetectorReturnsV770Adapter()` | **BESTANDEN** |
+| Test B – Login | `loginWithProtocol770Succeeds()` | **BESTANDEN** |
+| Test C – Stabile Session | `stableSessionAndControlledDisconnect770()` | **BESTANDEN** |
+| Test D – Bewegung | `movementAcceptedByServer770()` | **BESTANDEN** |
+
+### Unterstützte Funktionen V770 (nachgewiesen, 2026-12-06)
+
+| Feature | Status | Nachweis |
+|---|---|---|
+| Status-Ping | Funktioniert | Test A1 |
+| Versionserkennung (ServerVersionDetector) | Funktioniert | Test A2 |
+| Login und Configuration-Phase | Funktioniert | Test B, C |
+| PLAY-Zustand (Weltbeitritt) | Funktioniert | Test B, C, D |
+| Keep-Alive (Heartbeat) | Funktioniert | Test C (implicit: timeInPlay 20 s) |
+| Teleportannahme (Spawn) | Funktioniert | Test C (`teleportsAccepted >= 1`) |
+| Spielerbewegung (serverbound) | Funktioniert | Test D (keine Korrekturen) |
+| Tick-Heartbeat | Funktioniert | Test C (`ticksSent >= 300`) |
+| Kontrollierter Disconnect | Funktioniert | Test C |
+| `add_entity` (altes Format: Shorts statt LpVec3) | Funktioniert | Test C (kein ProtocolException) |
+| `set_entity_motion` (altes Format: Shorts) | Funktioniert | Test C (kein ProtocolException) |
+| BlockState-Übersetzung (770→777) | Implementiert | BlockStateTranslatorTest 11/11 |
+| Chunk-Dekodierung (Trailing-Bytes übersprungen) | Funktioniert | Test B, C (kein ProtocolException) |
+
+### Implementierte Protokollunterschiede V770 (1.21.5)
+
+V770 (1.21.5) verwendet 236 Pakete (V771: 244). 8 Pakete wurden erst in V771 eingeführt.
+V770 sendet nach 24 Sektionen kompakte Metadaten-Bytes (alle null, kein Datenverlust beim Überspringen).
+Alle anderen Unterschiede identisch mit V771/V772 (3-Shorts-Entity-Format, 15-Bit-GlobalPalette, kein FluidCount).
 
 ---
 
@@ -307,11 +331,16 @@ Integrationstests erneut ausgeführt, um Regressionssicherheit nachzuweisen.
 **Ergebnis:** 30/30 bestanden, 3 übersprungen (kein 1.21.9-Server), 0 Fehlschläge.
 BUILD SUCCESSFUL in 3m 17s. BlockState-Übersetzungsschicht verursacht keine Regression.
 
-### V770 Integration (port 25573, ausstehend)
-Warte auf ≥ 6.800 MB freier RAM zum Start des 1.21.5-Servers.
+### V770 Integration (port 25573, 5/5 BESTANDEN, 2026-12-06)
+Server: `server/server-1.21.5/` (1.21.5, Normal-Welt, Port 25573)
+Tests: MvsV770IntegrationTest – 5/5 bestanden. BUILD SUCCESSFUL in 36s.
+**Bugfix:** V770 (1.21.5) sendet Trailing-Bytes nach den 24 Sektionen (kompakte Metadaten, alle 0x00).
+`ChunkDecoder.hasCompactSectionTrailer = (protocol == 770)` → Bytes werden übersprungen.
 
-### V777 Regression (port 25565, ausstehend)
-Warte auf ≥ 6.800 MB freier RAM zum Start des 26.3-Servers.
+### V777 Regression (port 25565, 3/3 BESTANDEN, 2026-12-06)
+Server: `server/` (26.3, Port 25565)
+Tests: LocalServerIntegrationTest – 3/3 bestanden. BUILD SUCCESSFUL in 1m 18s.
+Keine Regressionen durch ChunkDecoder-Fix oder BlockState-Übersetzungsschicht.
 
 ---
 

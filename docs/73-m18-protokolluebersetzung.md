@@ -106,6 +106,22 @@ wurden mit alphabetisch späten IDs vergeben und verschieben keine bestehenden I
 - Sektionsheader: `short nonEmpty` (kein `fluids`, da protocol < 775)
 - Globale Blockpalette: 15-Bit (blockStateGlobalSize = 32768, da protocol < 775)
 
+**Chunk-Sektionspuffer: V770-spezifische Trailing-Bytes (empirisch belegt, 2026-12-06)**
+
+Minecraft 1.21.5 (V770) hängt nach den 24 Overworld-Sektionen zusätzliche Metadaten
+an den Sektionspuffer an. Diese Bytes fehlen in V771 (1.21.6) und allen neueren Versionen.
+
+Empirisch ermittelte Struktur (via Hex-Dump; alle Bytes 0x00):
+- Normale Welt: 57 Trailing-Bytes (48 Bytes kompakte Zählfelder + 9 Bytes BitSet mit 1 Long)
+- Flache Welt: 49 Trailing-Bytes (48 Bytes kompakte Zählfelder + 1 Byte leerer BitSet)
+
+Interpretation: Wahrscheinlich 24×2 Bytes kompakter Sektionsmetadaten (je 1 short pro Sektion)
+gefolgt von einem variablen BitSet. Da alle Bytes null sind, verursacht das Überspringen
+keinen Datenverlust; die Metadaten enthalten keine relevanten Chunk-Daten.
+
+**Fix:** `ChunkDecoder` setzt `hasCompactSectionTrailer = (protocol == 770)`.
+Bei gesetztem Flag: überschüssige Bytes am Pufferende werden übersprungen statt als Fehler gewertet.
+
 ---
 
 ## Protokoll 771 → 772 (Minecraft 1.21.6 → 1.21.7/1.21.8)

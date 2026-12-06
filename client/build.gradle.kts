@@ -85,6 +85,11 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
 	// Speichergrenze der Test-JVM (docs/23 §6); Integrationstests halten höchstens eine Sitzung mit wenigen Chunks
 	maxHeapSize = "512m"
+	// Integrationstests sequenziell ausführen: jeder Test braucht einen eigenen Vanilla-Server; parallele Ausführung
+	// würde mehrere Server gleichzeitig starten, RAM überlasten und Ergebnisverzeichnisse überschreiben.
+	if (project.hasProperty("integrationTest")) {
+		maxParallelForks = 1
+	}
 	useJUnitPlatform {
 		// Integrationstests gegen den lokalen Server laufen nur mit -PintegrationTest
 		if (!project.hasProperty("integrationTest")) {

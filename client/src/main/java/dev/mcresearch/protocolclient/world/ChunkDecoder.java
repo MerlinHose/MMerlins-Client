@@ -26,6 +26,11 @@ public final class ChunkDecoder {
 	private final int blockStateGlobalSize;
 	/** Übersetzungstabelle V77x→V777 (null für Protokoll 777). */
 	private final int[] blockTranslation;
+	/**
+	 * V770 (1.21.5) hängt nach den Sektionen kompakte Metadaten an (24×short + variabler BitSet, alles null).
+	 * Diese wurden in V771 (1.21.6) entfernt. Bytes werden übersprungen; Inhalt ist immer 0x00.
+	 */
+	private final boolean hasCompactSectionTrailer;
 
 	/**
 	 * @param biomeCount Anzahl Einträge der synchronisierten Registry {@code minecraft:worldgen/biome} (globale Biom-Palette)
@@ -41,6 +46,7 @@ public final class ChunkDecoder {
 		this.hasFluidCount = protocol >= 775;
 		// V773/V774: 15-Bit-Packung → 32768 deckt den gesamten 15-Bit-Wertebereich (0-32767) ab
 		this.blockStateGlobalSize = protocol < 775 ? 32768 : registry.size();
+		this.hasCompactSectionTrailer = protocol == 770;
 		this.blockTranslation = BlockStateTranslator.load(protocol);
 	}
 
@@ -89,7 +95,12 @@ public final class ChunkDecoder {
 			}
 		}
 		if (r.remaining() != 0) {
-			throw new ProtocolException("Chunk " + chunkX + "," + chunkZ + ": " + r.remaining() + " trailing bytes after " + sections.length + " sections");
+			if (this.hasCompactSectionTrailer) {
+				// V770 (1.21.5): kompakte Sektionsmetadaten überspringen (24×short + variabler BitSet, empirisch alle 0x00)
+				r.skip(r.remaining());
+			} else {
+				throw new ProtocolException("Chunk " + chunkX + "," + chunkZ + ": " + r.remaining() + " trailing bytes after " + sections.length + " sections");
+			}
 		}
 		return sections;
 	}
